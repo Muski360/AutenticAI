@@ -1,17 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-const paper = Color(0xFFFFFFFF);
-const surface = Color(0xFFF3F7F9);
-const tint = Color(0xFFEAF1F5);
-const ink = Color(0xFF142833);
-const navy = Color(0xFF102E44);
-const muted = Color(0xFF526773);
-const border = Color(0xFFDCE5E9);
-const blue = Color(0xFF1557B0);
+const paper = Color(0xFFFFFDF8);
+const surface = Color(0xFFF6F4EE);
+const tint = Color(0xFFE7F1F1);
+const ink = Color(0xFF102E44);
+const navy = ink;
+const muted = Color(0xFF4D6266);
+const border = Color(0xFFD2D8D2);
+const blue = Color(0xFF0B6375);
 const cyan = Color(0xFF2DBBEF);
-const success = Color(0xFF16704A);
-const danger = Color(0xFFA23535);
-const warning = Color(0xFF805900);
+const success = Color(0xFF216346);
+const danger = Color(0xFF96323C);
+const warning = Color(0xFF78531A);
+
+const _fieldBorder = Color(0xFF8E9694);
+const _display = TextStyle(
+  fontFamily: 'serif',
+  fontFamilyFallback: ['Georgia'],
+  fontWeight: FontWeight.w400,
+  color: ink,
+);
 
 ThemeData investigationTheme() {
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(6));
@@ -32,12 +41,14 @@ ThemeData investigationTheme() {
     dividerColor: border,
     visualDensity: VisualDensity.standard,
     appBarTheme: const AppBarTheme(
-      backgroundColor: paper,
-      foregroundColor: ink,
+      backgroundColor: navy,
+      foregroundColor: paper,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
-      shape: Border(bottom: BorderSide(color: border)),
-      titleSpacing: 14,
+      scrolledUnderElevation: 0,
+      shape: Border(bottom: BorderSide(color: Color(0xFF3C535B))),
+      systemOverlayStyle: SystemUiOverlayStyle.light,
+      titleSpacing: 20,
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
@@ -45,15 +56,18 @@ ThemeData investigationTheme() {
         foregroundColor: paper,
         shape: shape,
         minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         textStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: navy,
-        side: const BorderSide(color: Color(0xFFB4C6D0)),
+        side: const BorderSide(color: _fieldBorder),
         shape: shape,
         minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
@@ -68,13 +82,22 @@ ThemeData investigationTheme() {
       fillColor: paper,
       labelStyle: const TextStyle(color: muted),
       alignLabelWithHint: true,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(7)),
+      contentPadding: const EdgeInsets.all(16),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(7),
-        borderSide: const BorderSide(color: Color(0xFFB4C6D0)),
+        borderRadius: BorderRadius.circular(6),
+        borderSide: const BorderSide(color: _fieldBorder),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(6),
+        borderSide: const BorderSide(color: blue, width: 2),
       ),
     ),
-    dialogTheme: DialogThemeData(backgroundColor: paper, shape: shape),
+    dialogTheme: DialogThemeData(
+      backgroundColor: paper,
+      shape: shape,
+      titleTextStyle: _display.copyWith(fontSize: 28, height: 1.1),
+    ),
   );
   return base.copyWith(
     textTheme: base.textTheme
@@ -86,13 +109,9 @@ ThemeData investigationTheme() {
             height: 1.5,
             color: ink,
           ),
-          titleLarge: const TextStyle(
-            fontFamily: 'Inter',
-            fontSize: 26,
-            fontWeight: FontWeight.w500,
-            letterSpacing: -1.2,
-            color: ink,
-          ),
+          displaySmall: _display.copyWith(fontSize: 46, height: 1.02),
+          headlineMedium: _display.copyWith(fontSize: 36, height: 1.06),
+          titleLarge: _display.copyWith(fontSize: 28, height: 1.12),
           titleMedium: const TextStyle(
             fontFamily: 'Inter',
             fontSize: 19,
@@ -110,63 +129,42 @@ class BrandLockup extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Image.asset(
     'assets/brand.webp',
-    width: 146,
+    width: 142,
     height: 34,
     fit: BoxFit.cover,
+    color: paper,
+    colorBlendMode: BlendMode.srcIn,
     semanticLabel: 'AutenticAI',
     errorBuilder: (_, _, _) => const Text('AutenticAI'),
   );
 }
 
 class DisplayTitle extends StatelessWidget {
-  const DisplayTitle(this.lead, this.accent, {super.key});
-  final String lead;
-  final String accent;
+  const DisplayTitle(this.title, {super.key});
+  final String title;
 
   @override
-  Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.headlineLarge!.copyWith(
-      fontSize: 40,
-      height: 1.02,
-      fontWeight: FontWeight.w500,
-      letterSpacing: -2.2,
-    );
-    return Semantics(
-      header: true,
-      child: Text.rich(
-        TextSpan(
-          style: style,
-          children: [
-            TextSpan(text: '$lead '),
-            TextSpan(
-              text: accent,
-              style: const TextStyle(color: blue),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(title, style: Theme.of(context).textTheme.headlineMedium),
+  );
 }
 
 class Panel extends StatelessWidget {
   const Panel({
     super.key,
     required this.child,
-    this.highlight = false,
     this.color = paper,
+    this.rule = border,
   });
   final Widget child;
-  final bool highlight;
   final Color color;
+  final Color rule;
 
   @override
   Widget build(BuildContext context) => Material(
     color: color,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(7),
-      side: BorderSide(color: highlight ? cyan : border),
-    ),
+    shape: Border(top: BorderSide(color: rule, width: 2)),
     child: Padding(padding: const EdgeInsets.all(16), child: child),
   );
 }
@@ -188,7 +186,7 @@ class FeedbackLine extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: error ? const Color(0xFFFFF2F1) : const Color(0xFFEAF4FC),
+        color: error ? const Color(0xFFF8E9E6) : tint,
         border: Border(
           left: BorderSide(color: error ? danger : blue, width: 3),
         ),
@@ -206,7 +204,11 @@ class FeedbackLine extends StatelessWidget {
             )
           else
             Icon(
-              error ? Icons.info_outline : Icons.check_circle_outline,
+              progress
+                  ? Icons.hourglass_empty
+                  : error
+                  ? Icons.error_outline
+                  : Icons.info_outline,
               size: 20,
               color: error ? danger : blue,
             ),
@@ -227,25 +229,32 @@ class Verdict extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = switch (code) {
-      'sustentada' => success,
-      'contradita' => danger,
-      'mista' => warning,
-      _ => muted,
+    final (color, background, icon) = switch (code) {
+      'sustentada' => (success, const Color(0xFFE5F0E7), Icons.check),
+      'contradita' => (danger, const Color(0xFFF8E9E6), Icons.close),
+      'mista' => (warning, const Color(0xFFF6EDDA), Icons.change_history),
+      _ => (muted, tint, Icons.remove),
     };
     return Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(4),
-        border: Border.all(color: color),
+        borderRadius: BorderRadius.circular(3),
+        color: background,
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: color,
-        ),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      child: Wrap(
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 6,
+        children: [
+          Icon(icon, size: 14, color: color),
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -257,19 +266,12 @@ class EvidenceOrbit extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: SizedBox(
-      width: double.infinity,
-      height: 144,
+      width: 220,
+      height: 220,
       child: CustomPaint(
         painter: _OrbitLines(),
         child: Center(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: navy,
-              shape: BoxShape.circle,
-              border: Border.all(color: paper, width: 4),
-            ),
-            child: Image.asset('assets/symbol.webp', width: 72, height: 72),
-          ),
+          child: Image.asset('assets/symbol.webp', width: 96, height: 96),
         ),
       ),
     ),
@@ -280,25 +282,23 @@ class _OrbitLines extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final center = size.center(Offset.zero);
-    final dot = Paint()..color = const Color(0xFFC6D4DC);
-    for (var x = center.dx % 14; x < size.width; x += 14) {
-      for (var y = center.dy % 14; y < size.height; y += 14) {
-        canvas.drawCircle(Offset(x, y), .65, dot);
-      }
-    }
     final stroke = Paint()
-      ..color = const Color(0xFFC4DDE9)
+      ..color = const Color(0xFF50727C)
       ..style = PaintingStyle.stroke;
-    for (final radius in [48.0, 57.0, 67.0]) {
+    for (final radius in [53.0, 77.0, 100.0]) {
       canvas.drawCircle(center, radius, stroke);
     }
-    canvas.drawLine(center.translate(-80, 0), center.translate(80, 0), stroke);
-    canvas.drawLine(center.translate(0, -72), center.translate(0, 72), stroke);
-    canvas.drawCircle(
-      Offset(center.dx + 40, center.dy - 40),
-      3.5,
-      Paint()..color = cyan,
+    canvas.drawLine(
+      center.translate(-110, 0),
+      center.translate(110, 0),
+      stroke,
     );
+    canvas.drawLine(
+      center.translate(0, -110),
+      center.translate(0, 110),
+      stroke,
+    );
+    canvas.drawCircle(center.translate(55, -54), 4, Paint()..color = cyan);
   }
 
   @override

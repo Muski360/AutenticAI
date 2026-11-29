@@ -1,0 +1,145 @@
+.header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: clamp(1.25rem, 3vw, 2.25rem);
+}
+
+.header h1 {
+  font-size: clamp(3rem, 5.7vw, 5.1rem);
+  line-height: .98;
+}
+
+.header p {
+  margin-top: .65rem;
+  color: var(--muted);
+}
+
+.records {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 3px solid var(--blue);
+  background: var(--paper);
+}
+
+.record {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .85rem 1.25rem;
+  min-width: 0;
+  padding: clamp(.9rem, 2.4vw, 1.45rem);
+  border-bottom: 1px solid var(--border);
+}
+
+.recordSummary {
+  display: flex;
+  align-items: center;
+  flex: 1 1 17rem;
+  gap: clamp(.7rem, 2vw, 1.1rem);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.recordSummary h2 {
+  font-size: clamp(1.15rem, 2.25vw, 1.55rem);
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+
+.recordSummary time {
+  display: block;
+  margin-top: .25rem;
+  color: var(--muted);
+  font-size: .85rem;
+}
+
+.recordIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--blue);
+  background: var(--tint);
+}
+
+.open {
+  color: var(--blue);
+}
+
+.open svg,
+.back svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.delete[hidden] {
+  display: none;
+}
+
+.confirm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem 1rem;
+  flex-basis: 100%;
+  padding: .7rem .8rem;
+  border-inline-start: 3px solid var(--danger);
+  color: var(--danger);
+  background: #fff2f1;
+  font-size: .9rem;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .65rem 1rem;
+  padding-top: 1rem;
+  color: var(--muted);
+  font-size: .875rem;
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: .8rem;
+  padding: clamp(1.5rem, 5vw, 3.25rem) 1rem;
+  border-block: 1px solid var(--border);
+  background: var(--paper);
+  color: var(--blue);
+  text-align: center;
+}
+
+.empty h2 {
+  font-size: clamp(1.35rem, 3vw, 2rem);
+}
+
+.newAnalysis {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 44px;
+  font-size: .9rem;
+  font-weight: 650;
+}
+
+.result {
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+}
+
+.result > h2 {
+  margin-block: 1rem;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+}
+
+.back svg {
+  transform: rotate(180deg);
+}

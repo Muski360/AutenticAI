@@ -1,0 +1,81 @@
+.page {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  min-height: 76px;
+}
+
+.main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr);
+  grid-template-areas: "message code";
+}
+
+.message {
+  grid-area: message;
+  align-self: center;
+  padding: clamp(2rem, 8vw, 7.5rem) var(--gutter);
+  padding-inline-start: max(var(--gutter), calc((100vw - 1320px) / 2));
+}
+
+.message h1 {
+  max-width: 11ch;
+  font-size: clamp(3rem, 6.5vw, 6.5rem);
+  line-height: .98;
+}
+
+.message h1 em {
+  display: block;
+  color: var(--blue);
+}
+
+.message p {
+  max-width: 32ch;
+  margin-top: 1.4rem;
+  color: var(--muted);
+  font-size: clamp(1rem, 2vw, 1.2rem);
+}
+
+.code {
+  grid-area: code;
+  display: grid;
+  place-content: center;
+  padding: 1rem;
+  border-inline-start: 3px solid var(--cyan);
+  background: var(--navy);
+  color: var(--paper);
+  font: italic 400 clamp(5rem, 17vw, 16rem) / .9 var(--display);
+  letter-spacing: -.075em;
+}
+
+.home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.75rem;
+  border-radius: 2px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+@media (max-width: 700px) {
+  .header { min-height: 64px; }
+  .main {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "code" "message";
+  }
+  .code {
+    min-height: 10rem;
+    border-inline-start: 0;
+    border-bottom: 3px solid var(--cyan);
+  }
+  .message h1 { font-size: clamp(2.65rem, 10vw, 4rem); }
+}

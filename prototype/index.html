@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#FFFFFF">
+  <meta name="theme-color" content="#F6F4EE">
   <meta name="description" content="Protótipo visual do AutenticAI para análise de informações.">
   <title>AutenticAI | Protótipo</title>
   <link rel="icon" href="../assets/autenticai-symbol-black.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script defer src="script.js"></script>
 </head>
@@ -61,7 +61,8 @@
       <section class="hero" aria-labelledby="hero-heading">
         <div class="hero-grid frame">
           <div class="hero-copy">
-            <h1 id="hero-heading">Análise de<br><span class="headline-emphasis">informações</span></h1>
+            <h1 id="hero-heading">Investigue <em class="headline-emphasis">antes de compartilhar.</em></h1>
+            <p>Experimente como uma afirmação vira um relatório com classificação, justificativa e fontes.</p>
             <div class="hero-buttons">
               <button type="button" class="button button--blue button--large" data-open-app="new">Explorar protótipo <svg class="icon"><use href="#ic-arrow-up-right"/></svg></button>
               <a href="#metodo" class="text-link">O método <svg class="icon"><use href="#ic-arrow-right"/></svg></a>
@@ -70,29 +71,28 @@
 
           <figure class="investigation">
             <div class="investigation-canvas" id="evidence-canvas">
-              <div class="investigation-orbits" aria-hidden="true"><i></i><i></i><i></i><span class="orbit-point orbit-point--one"></span><span class="orbit-point orbit-point--two"></span></div>
-              <svg class="investigation-path" viewBox="0 0 600 550" preserveAspectRatio="none" aria-hidden="true"><path d="M170 140H245Q270 140 270 165V270Q270 290 290 290H340Q365 290 365 315V390H430"/><circle cx="170" cy="140" r="4"/><circle cx="430" cy="390" r="4"/></svg>
-              <div class="investigation-core" aria-hidden="true"><img src="../assets/autenticai-symbol-white-cyan.png" alt="" width="1254" height="1254" fetchpriority="high"></div>
-              <div class="claim-note"><blockquote>“A Lua emite luz própria.”</blockquote></div>
-              <div class="finding-note">
-                <div class="finding-verdict"><span class="finding-cross" aria-hidden="true">×</span><strong>Contradito</strong></div>
+              <span class="lunar-orbit" aria-hidden="true"></span>
+              <img class="moon-image" src="moon-galileo.webp" alt="Disco lunar fotografado pela sonda Galileo" width="736" height="729" fetchpriority="high">
+              <span class="image-credit">NASA / JPL / USGS</span>
+            </div>
+            <figcaption class="investigation-finding">
+              <blockquote>“A Lua emite luz própria.”</blockquote>
+              <div class="finding-actions">
+                <span class="semantic-tag semantic-tag--danger"><span aria-hidden="true"></span> Contradito</span>
                 <button type="button" class="finding-link" data-open-app="result">Ver exemplo <svg class="icon"><use href="#ic-arrow-right"/></svg></button>
               </div>
-            </div>
+            </figcaption>
           </figure>
         </div>
       </section>
 
       <section class="method-section" id="metodo" aria-labelledby="method-title">
         <div class="frame method-wrap">
-          <div class="method-head">
-            <h2 id="method-title">O método</h2>
-            <div class="method-dial" aria-hidden="true"><img src="../assets/autenticai-symbol-white-cyan.png" alt="" width="1254" height="1254" loading="lazy"><span class="dial-orbit dial-orbit--1"></span><span class="dial-orbit dial-orbit--2"></span></div>
-          </div>
-          <ol class="method-steps">
-            <li class="method-step"><span class="method-step__number" aria-hidden="true">01</span><p>Escolha um texto, link ou imagem.</p><svg class="icon"><use href="#ic-plus"/></svg></li>
-            <li class="method-step"><span class="method-step__number" aria-hidden="true">02</span><p>Revise o conteúdo.</p><svg class="icon"><use href="#ic-scan"/></svg></li>
-            <li class="method-step"><span class="method-step__number" aria-hidden="true">03</span><p>Veja o relatório de exemplo.</p><svg class="icon"><use href="#ic-arrow-up-right"/></svg></li>
+          <h2 id="method-title">O método</h2>
+          <ol class="method-steps" role="list">
+            <li class="method-step"><svg class="icon" aria-hidden="true"><use href="#ic-plus"/></svg><p>Escolha um texto, link ou imagem.</p></li>
+            <li class="method-step"><svg class="icon" aria-hidden="true"><use href="#ic-scan"/></svg><p>Revise o conteúdo.</p></li>
+            <li class="method-step"><svg class="icon" aria-hidden="true"><use href="#ic-file"/></svg><p>Veja o relatório de exemplo.</p></li>
           </ol>
         </div>
       </section>
@@ -101,7 +101,7 @@
         <h2 id="product-title">Relatório de exemplo</h2>
         <div class="product-demo">
           <blockquote class="report-visual__quote">“A Lua emite luz própria.”</blockquote>
-          <span class="semantic-tag semantic-tag--danger"><span></span> Contradito</span>
+          <span class="semantic-tag semantic-tag--danger"><span aria-hidden="true"></span> Contradito</span>
           <p class="report-visual__explanation">A superfície da Lua reflete a luz do Sol.</p>
           <button type="button" class="button button--outline" data-open-app="result">Abrir relatório <svg class="icon"><use href="#ic-arrow-up-right"/></svg></button>
         </div>
@@ -126,8 +126,8 @@
         </div>
       </section>
     </main>
-    <footer class="site-footer frame">
-      <div class="site-footer__main">
+    <footer class="site-footer">
+      <div class="site-footer__main frame">
         <img class="brand-image footer-logo" src="../assets/autenticai-lockup-horizontal-black.png" alt="AutenticAI" width="220" height="48" loading="lazy">
         <a href="#main-content">Voltar ao topo ↑</a>
       </div>
@@ -139,7 +139,7 @@
     <div class="app-shell">
       <aside class="app-sidebar" aria-label="Navegação do protótipo">
         <div class="sidebar-top">
-          <button type="button" class="brand brand-button" data-go-home aria-label="AutenticAI, voltar ao site"><img class="brand-image" src="../assets/autenticai-lockup-horizontal-black.png" alt="AutenticAI" width="190" height="42"></button>
+          <button type="button" class="brand brand-button" data-go-home aria-label="AutenticAI, voltar ao site"><img class="brand-image" src="../assets/autenticai-lockup-horizontal-white-cyan.png" alt="AutenticAI" width="190" height="42"></button>
         </div>
         <nav class="sidebar-nav" aria-label="Áreas do aplicativo">
           <button type="button" class="sidebar-link" data-app-nav="overview"><svg class="icon"><use href="#ic-grid"/></svg> Visão geral</button>
@@ -156,58 +156,61 @@
         </header>
         <main class="app-main" id="app-main">
           <section class="app-page" id="page-overview" data-page="overview" hidden>
-            <div class="app-intro"><h1>Visão <span class="text-blue">geral</span></h1></div>
+            <div class="app-intro"><h1>Visão <em class="text-blue">geral</em></h1><p>Revise seu conteúdo ou explore um relatório pronto.</p></div>
             <div class="overview-feature">
-              <button class="button button--white" type="button" data-app-nav="new">Nova análise <svg class="icon"><use href="#ic-arrow-up-right"/></svg></button>
+              <button class="button button--blue" type="button" data-app-nav="new">Nova análise <svg class="icon"><use href="#ic-arrow-up-right"/></svg></button>
               <button type="button" class="button button--outline" data-app-nav="result">Abrir relatório de exemplo <svg class="icon"><use href="#ic-arrow-up-right"/></svg></button>
             </div>
           </section>
 
           <section class="app-page" id="page-new" data-page="new" hidden>
-            <div class="app-intro"><h1>Nova <span class="text-blue">análise</span></h1></div>
-            <div class="analysis-editor">
-              <div class="analysis-editor__tabs" role="tablist" aria-label="Tipo de conteúdo">
-                <button role="tab" aria-selected="true" tabindex="0" id="tab-text" aria-controls="panel-text" type="button" data-content-tab="text"><svg class="icon"><use href="#ic-file"/></svg> Texto</button>
-                <button role="tab" aria-selected="false" tabindex="-1" id="tab-link" aria-controls="panel-link" type="button" data-content-tab="link"><svg class="icon"><use href="#ic-link"/></svg> Link</button>
-                <button role="tab" aria-selected="false" tabindex="-1" id="tab-image" aria-controls="panel-image" type="button" data-content-tab="image"><svg class="icon"><use href="#ic-image"/></svg> Imagem</button>
-              </div>
-              <form id="analysis-form" novalidate>
-                <div class="editor-panel" id="panel-text" role="tabpanel" aria-labelledby="tab-text">
-                  <label for="claim-text">Conteúdo para analisar</label>
-                  <textarea id="claim-text" rows="8" spellcheck="true">A Lua emite luz própria.</textarea>
-                  <p class="input-helper" id="character-counter">25 caracteres</p>
+            <div class="app-intro"><h1>Nova <em class="text-blue">análise</em></h1><p>Escolha o conteúdo que você quer revisar.</p></div>
+            <div class="analysis-layout">
+              <div class="analysis-editor">
+                <div class="analysis-editor__tabs" role="tablist" aria-label="Tipo de conteúdo">
+                  <button role="tab" aria-selected="true" tabindex="0" id="tab-text" aria-controls="panel-text" type="button" data-content-tab="text"><svg class="icon"><use href="#ic-file"/></svg> Texto</button>
+                  <button role="tab" aria-selected="false" tabindex="-1" id="tab-link" aria-controls="panel-link" type="button" data-content-tab="link"><svg class="icon"><use href="#ic-link"/></svg> Link</button>
+                  <button role="tab" aria-selected="false" tabindex="-1" id="tab-image" aria-controls="panel-image" type="button" data-content-tab="image"><svg class="icon"><use href="#ic-image"/></svg> Imagem</button>
                 </div>
-                <div class="editor-panel" id="panel-link" role="tabpanel" aria-labelledby="tab-link" hidden>
-                  <label for="claim-url">Endereço da página</label>
-                  <input type="url" id="claim-url" placeholder="https://exemplo.com/noticia">
-                </div>
-                <div class="editor-panel" id="panel-image" role="tabpanel" aria-labelledby="tab-image" hidden>
-                  <label for="claim-image">Imagem para analisar</label>
-                  <div class="upload-drop">
-                    <svg class="icon"><use href="#ic-image"/></svg>
-                    <p id="image-requirements">PNG, JPG ou WebP, até 8 MB.</p>
-                    <label for="claim-image" class="button button--outline">Selecionar arquivo</label>
-                    <input type="file" id="claim-image" aria-describedby="image-requirements" accept="image/png,image/jpeg,image/webp">
-                    <p id="selected-file" class="upload-selected" aria-live="polite"></p>
+                <form id="analysis-form" novalidate>
+                  <div class="editor-panel" id="panel-text" role="tabpanel" aria-labelledby="tab-text">
+                    <label for="claim-text">Conteúdo para analisar</label>
+                    <textarea id="claim-text" rows="8" spellcheck="true">A Lua emite luz própria.</textarea>
+                    <p class="input-helper" id="character-counter">25 caracteres</p>
                   </div>
-                </div>
-                <div class="editor-action"><button class="button button--blue" type="submit">Revisar conteúdo <svg class="icon"><use href="#ic-arrow-up-right"/></svg></button></div>
-              </form>
-            </div>
-            <div class="sample-strip" role="group" aria-label="Textos de exemplo">
-              <div><button type="button" data-fill-sample="moon">A Lua emite luz própria <svg class="icon"><use href="#ic-arrow-up-right"/></svg></button><button type="button" data-fill-sample="sun">O Sol é uma estrela <svg class="icon"><use href="#ic-arrow-up-right"/></svg></button></div>
+                  <div class="editor-panel" id="panel-link" role="tabpanel" aria-labelledby="tab-link" hidden>
+                    <label for="claim-url">Endereço da página</label>
+                    <input type="url" id="claim-url" placeholder="https://exemplo.com/noticia">
+                  </div>
+                  <div class="editor-panel" id="panel-image" role="tabpanel" aria-labelledby="tab-image" hidden>
+                    <label for="claim-image">Imagem para analisar</label>
+                    <div class="upload-drop">
+                      <svg class="icon"><use href="#ic-image"/></svg>
+                      <p id="image-requirements">PNG, JPG ou WebP, até 8 MB.</p>
+                      <label for="claim-image" class="button button--outline">Selecionar arquivo</label>
+                      <input type="file" id="claim-image" aria-describedby="image-requirements" accept="image/png,image/jpeg,image/webp">
+                      <p id="selected-file" class="upload-selected" aria-live="polite"></p>
+                    </div>
+                  </div>
+                  <div class="editor-action"><p><svg class="icon" aria-hidden="true"><use href="#ic-lock"/></svg> Prévia local</p><button class="button button--blue" type="submit">Revisar conteúdo <svg class="icon"><use href="#ic-arrow-up-right"/></svg></button></div>
+                </form>
+              </div>
+              <aside class="sample-strip" aria-labelledby="sample-title">
+                <h2 id="sample-title">Textos de exemplo</h2>
+                <div><button type="button" data-fill-sample="moon">A Lua emite luz própria <svg class="icon"><use href="#ic-arrow-up-right"/></svg></button><button type="button" data-fill-sample="sun">O Sol é uma estrela <svg class="icon"><use href="#ic-arrow-up-right"/></svg></button></div>
+              </aside>
             </div>
           </section>
 
           <section class="app-page" id="page-result" data-page="result" hidden>
             <div class="result-heading">
-              <h1>Relatório de <span class="text-blue">exemplo</span></h1>
+              <h1>Relatório de <em class="text-blue">exemplo</em></h1>
               <button class="button button--outline button--small" type="button" data-app-nav="new"><svg class="icon"><use href="#ic-plus"/></svg> Nova análise</button>
             </div>
             <div class="report-primary">
               <article class="report-block">
                 <h2 id="report-claim">“A Lua emite luz própria.”</h2>
-                <span class="semantic-tag semantic-tag--danger" id="report-status"><span></span> Contradito</span>
+                <span class="semantic-tag semantic-tag--danger" id="report-status"><span aria-hidden="true"></span> Contradito</span>
                 <p id="report-explanation">A superfície da Lua reflete a luz do Sol.</p>
               </article>
               <article class="report-block report-block--sources">
@@ -224,12 +227,12 @@
 
           <section class="app-page" id="page-history" data-page="history" hidden>
             <div class="result-heading">
-              <h1>Histórico de <span class="text-blue">exemplo</span></h1>
+              <h1>Histórico de <em class="text-blue">exemplo</em></h1>
               <button class="button button--outline button--small" type="button" data-app-nav="new">Nova análise <svg class="icon"><use href="#ic-plus"/></svg></button>
             </div>
             <div class="history-content">
-              <button type="button" class="history-row" data-history-sample="moon"><div class="history-row__icon"><svg class="icon"><use href="#ic-file"/></svg></div><strong class="history-row__main">A Lua emite luz própria.</strong><span class="semantic-tag semantic-tag--danger"><span></span> Contradito</span><svg class="icon"><use href="#ic-arrow-up-right"/></svg></button>
-              <button type="button" class="history-row" data-history-sample="sun"><div class="history-row__icon"><svg class="icon"><use href="#ic-file"/></svg></div><strong class="history-row__main">O Sol é uma estrela.</strong><span class="semantic-tag semantic-tag--success"><span></span> Sustentado</span><svg class="icon"><use href="#ic-arrow-up-right"/></svg></button>
+              <button type="button" class="history-row" data-history-sample="moon"><div class="history-row__icon"><svg class="icon"><use href="#ic-file"/></svg></div><strong class="history-row__main">A Lua emite luz própria.</strong><span class="semantic-tag semantic-tag--danger"><span aria-hidden="true"></span> Contradito</span><svg class="icon"><use href="#ic-arrow-up-right"/></svg></button>
+              <button type="button" class="history-row" data-history-sample="sun"><div class="history-row__icon"><svg class="icon"><use href="#ic-file"/></svg></div><strong class="history-row__main">O Sol é uma estrela.</strong><span class="semantic-tag semantic-tag--success"><span aria-hidden="true"></span> Sustentado</span><svg class="icon"><use href="#ic-arrow-up-right"/></svg></button>
             </div>
           </section>
 

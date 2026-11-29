@@ -1,11 +1,10 @@
 import Image from "next/image";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { historyPageSize, historyTitleText, maxText, requestAnalysis } from "../../../analysis-client.mjs";
+import { maxText, requestAnalysis } from "../../../analysis-client.mjs";
 import { Icon } from "./brand";
 import { ReportBody, type ReportData } from "./report";
+import styles from "./workspace.module.css";
 
-type Summary = { id: string; criada_em: string; texto_analisado: string };
-type Report = ReportData & { id: string };
 type Input = { text: string } | { file: File; url: string };
 const maxImage = 5 * 1024 * 1024;
 const imageTypes = ["image/png", "image/jpeg", "image/webp"];
@@ -15,16 +14,11 @@ export function Workspace({ api, token }: { api: string; token: string }) {
   const [text, setText] = useState("");
   const [file, setFile] = useState<File>();
   const [preview, setPreview] = useState<Input>();
-  const [report, setReport] = useState<Report>();
-  const [history, setHistory] = useState<Summary[]>();
-  const [offset, setOffset] = useState(0);
-  const [busy, setBusy] = useState("");
+  const [report, setReport] = useState<ReportData>();
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
-  const [deleting, setDeleting] = useState("");
   const resultTitle = useRef<HTMLHeadingElement>(null);
   const previewTitle = useRef<HTMLHeadingElement>(null);
-  const historyTitle = useRef<HTMLHeadingElement>(null);
   const reviewButton = useRef<HTMLButtonElement>(null);
   const returnToEditor = useRef(false);
 
@@ -41,27 +35,9 @@ export function Workspace({ api, token }: { api: string; token: string }) {
     if (report) resultTitle.current?.focus();
   }, [report]);
 
-  async function run(message: string, action: () => Promise<void>) {
-    setBusy(message);
-    setError("");
-    setNotice("");
-    try {
-      await action();
-    } catch (error) {
-      setError(error instanceof Error && error.name === "TimeoutError"
-        ? "A solicitação demorou demais. Tente novamente."
-        : error instanceof TypeError
-          ? "Não foi possível conectar à API. Verifique a conexão e tente novamente."
-          : error instanceof Error ? error.message : "Não foi possível concluir esta ação.");
-    } finally {
-      setBusy("");
-    }
-  }
-
   function review(event: FormEvent) {
     event.preventDefault();
     setError("");
-    setNotice("");
     if (mode === "text") {
       const value = text.trim();
       if (!value || value.length > maxText) {
@@ -78,9 +54,11 @@ export function Workspace({ api, token }: { api: string; token: string }) {
     }
   }
 
-  function submit() {
-    if (!preview) return;
-    void run("Analisando conteúdo…", async () => {
+  async function submit() {
+    if (!preview || busy) return;
+    setBusy(true);
+    setError("");
+    try {
       const options: RequestInit = { method: "POST" };
       if ("text" in preview) {
         options.headers = { "content-type": "application/json" };
@@ -90,90 +68,85 @@ export function Workspace({ api, token }: { api: string; token: string }) {
         data.set("imagem", preview.file);
         options.body = data;
       }
-      setReport(await requestAnalysis<Report>(api, token, "/analises", options));
+      setReport(await requestAnalysis<ReportData>(api, token, "/analises", options));
       setPreview(undefined);
       setText("");
       setFile(undefined);
-      setHistory(undefined);
-    });
-  }
-
-  async function loadHistory(at: number) {
-    const rows = await requestAnalysis<Summary[]>(api, token, `/analises?offset=${at}`);
-    if (!rows.length && at > 0) {
-      await loadHistory(at - historyPageSize);
-      return;
+    } catch (error) {
+      setError(error instanceof Error && error.name === "TimeoutError"
+        ? "A solicitação demorou demais. Tente novamente."
+        : error instanceof TypeError
+          ? "Não foi possível conectar à API. Verifique a conexão e tente novamente."
+          : error instanceof Error ? error.message : "Não foi possível concluir esta ação.");
+    } finally {
+      setBusy(false);
     }
-    setHistory(rows);
-    setOffset(at);
-  }
-
-  function remove(id: string) {
-    void run("Excluindo análise…", async () => {
-      await requestAnalysis<void>(api, token, `/analises/${encodeURIComponent(id)}`, { method: "DELETE" });
-      setDeleting("");
-      setReport(current => current?.id === id ? undefined : current);
-      setHistory(undefined);
-      setNotice("Análise excluída.");
-      historyTitle.current?.focus();
-    });
   }
 
   return (
     <>
       <header className="app-intro" id="new-analysis" tabIndex={-1}>
         <h1>Nova <span>análise</span></h1>
+        <p className={styles.description}>Verifique afirmações de um texto ou print e consulte as fontes.</p>
       </header>
-      {busy && <p className="feedback progress workspace-feedback" role="status">{busy}</p>}
-      {notice && <p className="feedback success workspace-feedback" role="status">{notice}</p>}
+      {busy && <p className="feedback progress workspace-feedback" role="status">Analisando conteúdo…</p>}
       {error && <p className="feedback error workspace-feedback" role="alert">{error}</p>}
-      <section className="panel editor" aria-label="Conteúdo para análise">
+      <section className={styles.editor} aria-label="Conteúdo para análise" aria-busy={busy}>
         {preview ? (
           <>
-            <div className="panel-body preview-body">
-            <h2 ref={previewTitle} tabIndex={-1}>Revise o conteúdo</h2>
-            {"text" in preview
-              ? <p className="content preview-text">{preview.text}</p>
-              : <Image className="preview" src={preview.url} alt="Print selecionado para análise" width={640} height={480} unoptimized />}
-            <p className="guide"><Icon name="lock" /> Ao confirmar, você envia o conteúdo à Groq e à Tavily. O histórico privado guarda o texto e o relatório.</p>
+            <div className={styles.editorBody}>
+              <h2 className={styles.previewTitle} ref={previewTitle} tabIndex={-1}>Revise o conteúdo</h2>
+              {"text" in preview
+                ? <p className={`content ${styles.previewText}`}>{preview.text}</p>
+                : <div className={styles.previewImage}>
+                    <Image className="preview" src={preview.url} alt="Print selecionado para análise" width={640} height={480} unoptimized />
+                  </div>}
+              <p className={`guide ${styles.consent}`}><Icon name="lock" /> Ao confirmar, você envia o conteúdo à Groq e à Tavily. O histórico privado guarda o texto e o relatório.</p>
             </div>
-            <div className="panel-actions">
-              <button type="button" disabled={!!busy} onClick={() => {
+            <div className={styles.editorActions}>
+              <button type="button" disabled={busy} onClick={() => {
                 returnToEditor.current = true;
                 setPreview(undefined);
+                setError("");
               }}>Voltar e editar</button>
-              <button className="button dark" type="button" disabled={!!busy} onClick={submit}>Confirmar envio <Icon name="arrow" /></button>
+              <button className="button dark" type="button" disabled={busy} onClick={() => void submit()}>Confirmar envio <Icon name="right" /></button>
             </div>
           </>
         ) : (
           <form onSubmit={review}>
-            <fieldset disabled={!!busy}>
+            <fieldset className={styles.editorBody} disabled={busy}>
               <legend className="sr-only">O que você quer analisar?</legend>
-              <div className="mode-tabs">
-                <label><input className="sr-only" type="radio" name="mode" checked={mode === "text"} onChange={() => setMode("text")} /><span><Icon name="file" /> Texto</span></label>
-                <label><input className="sr-only" type="radio" name="mode" checked={mode === "image"} onChange={() => setMode("image")} /><span><Icon name="image" /> Print</span></label>
+              <div className={styles.modeTabs}>
+                <label>
+                  <input className="sr-only" type="radio" name="mode" checked={mode === "text"} onChange={() => { setMode("text"); setError(""); }} />
+                  <span><Icon name="file" /> Texto</span>
+                </label>
+                <label>
+                  <input className="sr-only" type="radio" name="mode" checked={mode === "image"} onChange={() => { setMode("image"); setError(""); }} />
+                  <span><Icon name="image" /> Print</span>
+                </label>
               </div>
-              <div className="panel-body">
               {mode === "text" ? (
                 <>
                   <label className="field">Texto para análise
-                    <textarea value={text} onChange={event => setText(event.target.value)} maxLength={maxText} rows={7} required />
+                    <textarea className={styles.textarea} value={text} onChange={event => setText(event.target.value)} maxLength={maxText} rows={6} required />
                   </label>
-                  <p className="field-note">{text.length.toLocaleString("pt-BR")} / 20.000 caracteres</p>
+                  <p className={styles.characterCount}>{text.length.toLocaleString("pt-BR")} / {maxText.toLocaleString("pt-BR")} caracteres</p>
                 </>
               ) : (
-                <label className="field upload">
+                <div className={styles.upload}>
                   <Icon name="image" />
-                  <strong>Selecione um print</strong><span>PNG, JPEG ou WebP, até 5 MiB</span>
-                  <input type="file" aria-label="Selecione um print" accept={imageTypes.join(",")} onChange={event => setFile(event.target.files?.[0])} />
-                  {file && <span className="field-note">{file.name}</span>}
-                </label>
+                  <strong>{file?.name || "Selecione um print"}</strong>
+                  <p id="upload-types">PNG, JPEG ou WebP, até 5 MiB</p>
+                  <input className="sr-only" id="analysis-image" type="file" aria-describedby="upload-types" accept={imageTypes.join(",")} onChange={event => setFile(event.target.files?.[0])} />
+                  <label htmlFor="analysis-image">{file ? "Trocar print" : "Escolher arquivo"}</label>
+                </div>
               )}
-              </div>
-              <div className="panel-actions">
-                <button className="button dark" ref={reviewButton} type="submit">Revisar conteúdo <Icon name="arrow" /></button>
-              </div>
             </fieldset>
+            <div className={styles.editorActions}>
+              <p className="guide"><Icon name="shield" /> Você poderá revisar o conteúdo antes de enviar.</p>
+              <button className="button dark" disabled={busy} ref={reviewButton} type="submit">Revisar conteúdo <Icon name="right" /></button>
+            </div>
           </form>
         )}
       </section>
@@ -183,47 +156,6 @@ export function Workspace({ api, token }: { api: string; token: string }) {
           <ReportBody report={report} />
         </section>
       )}
-      <section className="workspace-section" aria-labelledby="history">
-        <div className="section-heading">
-          <h2 id="history" ref={historyTitle} tabIndex={-1}>Histórico</h2>
-          <button type="button" disabled={!!busy} onClick={() => void run("Carregando histórico…", () => loadHistory(0))}>
-            <Icon name="clock" /> {history ? "Atualizar histórico" : "Abrir histórico"}
-          </button>
-        </div>
-        {history && <div className="panel history-panel">
-        {history.length === 0 && <p className="empty-state"><Icon name="clock" /> Você ainda não tem análises.</p>}
-        {history.length > 0 && (
-          <ul className="records">
-            {history.map(item => (
-              <li key={item.id}>
-                <div className="record-copy">
-                <p>{historyTitleText(item.texto_analisado)}</p>
-                <small>{new Date(item.criada_em).toLocaleString("pt-BR")}</small>
-                </div>
-                <div className="actions">
-                  <button type="button" disabled={!!busy} onClick={() => void run("Carregando análise…", async () => {
-                    setReport(await requestAnalysis<Report>(api, token, `/analises/${encodeURIComponent(item.id)}`));
-                  })}>Ver análise</button>
-                  {deleting === item.id ? (
-                    <>
-                      <button className="danger-button" type="button" disabled={!!busy} onClick={() => remove(item.id)}>Confirmar exclusão</button>
-                      <button type="button" disabled={!!busy} onClick={() => setDeleting("")}>Cancelar</button>
-                    </>
-                  ) : <button type="button" disabled={!!busy} onClick={() => setDeleting(item.id)}>Excluir</button>}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        {(offset > 0 || history.length === historyPageSize) && (
-          <nav className="panel-actions" aria-label="Páginas do histórico">
-            <button type="button" disabled={!!busy || offset === 0} onClick={() => void run("Carregando histórico…", () => loadHistory(offset - historyPageSize))}>Anterior</button>
-            <span>Página {offset / historyPageSize + 1}</span>
-            <button type="button" disabled={!!busy || history.length < historyPageSize} onClick={() => void run("Carregando histórico…", () => loadHistory(offset + historyPageSize))}>Próxima</button>
-          </nav>
-        )}
-        </div>}
-      </section>
     </>
   );
 }

@@ -2,6 +2,8 @@
 
 Cliente em Next.js para login com Google ou e-mail e senha, análise de texto ou print e histórico.
 
+A página inicial continua disponível com a sessão ativa. Use `/analise` para enviar conteúdo e `/historico` para consultar análises salvas. Ao acessar qualquer uma dessas páginas sem sessão, entre na conta para continuar.
+
 Em `system/web/`, execute:
 
 ```sh

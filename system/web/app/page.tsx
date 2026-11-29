@@ -1,17 +1,11 @@
 "use client";
 
-import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import Link from "next/link";
 import { AccessForm } from "./components/access-form";
 import { Brand, Icon } from "./components/brand";
 import { ReportBody, Verdict, type ReportData } from "./components/report";
-import { Workspace } from "./components/workspace";
-
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-const api = process.env.NEXT_PUBLIC_API_URL;
-let client: SupabaseClient | undefined;
+import { configured, useSession } from "./components/session";
 
 const votingExample = {
   afirmacoes: [
@@ -35,68 +29,7 @@ const votingExample = {
 } satisfies ReportData;
 
 export default function Home() {
-  const [session, setSession] = useState<Session | null>();
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (!url || !key || !api) return;
-    client ??= createClient(url, key, { auth: { flowType: "pkce" } });
-    const callback = new URL(window.location.href);
-    const fragment = new URLSearchParams(callback.hash.slice(1));
-    const returned = callback.searchParams.has("code");
-    const failed = callback.searchParams.has("error") || fragment.has("error");
-    const { data: { subscription } } = client.auth.onAuthStateChange((event, current) => {
-      setSession(current);
-      if (event === "INITIAL_SESSION" && (failed || (returned && !current))) {
-        setError("Não foi possível concluir o acesso. Tente entrar novamente.");
-        window.history.replaceState(null, "", window.location.pathname);
-      }
-    });
-    return () => subscription.unsubscribe();
-  }, []);
-
-  async function signOut() {
-    if (!client) return;
-    setBusy(true);
-    setError("");
-    try {
-      const { error } = await client.auth.signOut({ scope: "local" });
-      if (error) throw error;
-    } catch {
-      setError("Não foi possível sair. Tente novamente.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (session && api) {
-    return (
-      <div className="app-shell">
-        <a className="skip-link" href="#main-content">Pular para o conteúdo</a>
-        <aside className="app-sidebar">
-          <a className="sidebar-brand" href="#main-content"><Brand /></a>
-          <nav className="sidebar-nav" aria-label="Espaço de análise">
-            <a href="#new-analysis"><Icon name="plus" /> Nova análise</a>
-            <a href="#history"><Icon name="clock" /> Histórico</a>
-          </nav>
-        </aside>
-        <div className="app-column">
-          <header className="app-header">
-            <a className="mobile-brand" href="#main-content"><Brand /></a>
-            <button type="button" className="button small" disabled={busy} onClick={signOut}>Sair</button>
-          </header>
-          <main id="main-content" className="app-main" tabIndex={-1}>
-            {error && <p className="feedback error" role="alert">{error}</p>}
-            <Workspace key={session.user.id} api={api} token={session.access_token} />
-          </main>
-        </div>
-      </div>
-    );
-  }
-
-  const configured = Boolean(url && key && api);
-  const ready = configured && session !== undefined;
+  const { session, auth, callbackError, clearCallbackError } = useSession();
   return (
     <>
       <a className="skip-link" href="#main-content">Pular para o conteúdo</a>
@@ -112,13 +45,31 @@ export default function Home() {
       </header>
       <main id="main-content" tabIndex={-1}>
         <section className="hero" aria-labelledby="hero-heading">
-          <div className="hero-grid">
+          <div className="frame hero-grid">
             <div className="hero-intro">
-              <h1 id="hero-heading">Análise de<br /><span>informações</span></h1>
+              <h1 id="hero-heading">Investigue o que <em>você lê.</em></h1>
               <p>Envie um texto ou print e confira as fontes de cada afirmação.</p>
             </div>
+            <section className="hero-access" aria-labelledby="access-heading">
+              <div className="access-heading">
+                <Icon name={session ? "file" : "lock"} />
+                <h2 id="access-heading">{session ? "Sua área de análise" : "Acesse sua conta"}</h2>
+              </div>
+              {session ? (
+                <div className="landing-workspace">
+                  <Link className="button dark" href="/analise">Nova análise <Icon name="right" /></Link>
+                  <Link className="button" href="/historico">Ver histórico <Icon name="clock" /></Link>
+                </div>
+              ) : auth ? (
+                <AccessForm auth={auth} callbackError={callbackError} clearCallbackError={clearCallbackError} />
+              ) : (
+                <p className="hero-note" role="status">{configured ? "Verificando sua sessão…" : "O acesso ainda não está disponível neste ambiente."}</p>
+              )}
+            </section>
             <figure className="debate-hero">
-              <Image src="/brand/debate-stage.webp" alt="" fill preload unoptimized className="debate-image" />
+              <div className="debate-visual">
+                <Image src="/brand/debate-stage.webp" alt="" fill preload unoptimized className="debate-image" />
+              </div>
               <figcaption className="debate-caption">
                 <p>Exemplo de checagem</p>
                 <blockquote>“{votingExample.afirmacoes[0].texto}”</blockquote>
@@ -128,13 +79,6 @@ export default function Home() {
                 </div>
               </figcaption>
             </figure>
-            <div className="hero-access">
-              {ready && client ? (
-                <AccessForm auth={client.auth} callbackError={error} clearCallbackError={() => setError("")} />
-              ) : (
-                <p className="hero-note" role="status">{configured ? "Verificando sua sessão…" : "O acesso ainda não está disponível neste ambiente."}</p>
-              )}
-            </div>
           </div>
         </section>
         <section className="frame landing-section" id="exemplo" tabIndex={-1} aria-labelledby="example-title">
@@ -142,7 +86,7 @@ export default function Home() {
           <ReportBody report={votingExample} />
         </section>
         <section className="method" id="metodo" aria-labelledby="method-title">
-          <div className="frame">
+          <div className="frame method-layout">
             <div className="method-head">
               <h2 id="method-title">O método</h2>
               <div className="method-dial" aria-hidden="true"><Image src="/brand/symbol.webp" width={320} height={320} alt="" unoptimized /></div>

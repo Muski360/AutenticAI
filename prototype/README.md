@@ -1,6 +1,6 @@
 # AutenticAI — Protótipo visual
 
-> Este protótipo representa uma versão anterior da interface. A opção de link e os exemplos de resultado são demonstrativos e não definem o escopo atual; consulte os [requisitos atualizados](../docs/PLANEJAMENTO_E_REQUISITOS.md).
+> A opção de link e os exemplos de resultado são demonstrativos. Consulte os [requisitos atualizados](../docs/PLANEJAMENTO_E_REQUISITOS.md) para conhecer as entradas e os fluxos do produto.
 
 Landing page e aplicação demonstrativa em **HTML, CSS e JavaScript puro**, sem build ou dependências de execução.
 
@@ -26,14 +26,9 @@ Acesse **http://localhost:8080/prototype/**. Não é preciso instalar pacotes ou
 
 ## Direção visual
 
-Composição editorial branca, azul profundo e ciano, com títulos diretos e divisores discretos. A marca usa os PNGs em `../assets/`. A abertura mostra uma afirmação e sua classificação, com um atalho para o relatório de exemplo.
+O protótipo usa superfícies de papel, azul-petróleo, ciano e títulos em Georgia. A pesquisa pelo MCP do Awwwards orientou a hierarquia tipográfica e a composição da abertura. [The Explora Journal](https://www.awwwards.com/sites/the-explora-journal) · [PodPolite](https://www.awwwards.com/sites/podpolite)
 
-Foi considerada uma abertura escura e imersiva. A composição branca foi escolhida para favorecer leitura e neutralidade, com o símbolo ciano como ponto de identidade na visualização.
-
-- [Are.na](https://www.are.na/): inspeção visual real em desktop; referência para espaço em branco, hierarquia e agrupamento por contexto.
-- [AFP — How we work](https://factcheck.afp.com/How-we-work): leitura da metodologia; referência para separar afirmação, evidência, fonte e limites.
-
-A pesquisa no Awwwards ficou indisponível por timeout; não houve inspeção visual desse site. A skill `awwwards-skill` orientou o processo de direção e revisão.
+A abertura associa a afirmação demonstrativa a uma fotografia da Lua pela sonda Galileo. O WebP local é um recorte em tons de cinza da imagem creditada a NASA/JPL/USGS. [Catálogo da NASA](https://science.nasa.gov/photojournal/earths-moon/) · [Política de uso de imagens do JPL](https://www.jpl.nasa.gov/jpl-image-use-policy/)
 
 ## Arquivos e limites
 

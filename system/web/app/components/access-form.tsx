@@ -1,12 +1,15 @@
+import Image from "next/image";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { passwordAuth, type PasswordMode } from "../../../password-auth.mjs";
 import { Icon } from "./brand";
+import { oauthDestinationKey, type WorkspacePath } from "./session";
 
-export function AccessForm({ auth, callbackError, clearCallbackError }: {
+export function AccessForm({ auth, callbackError, clearCallbackError, destination }: {
   auth: SupabaseClient["auth"];
   callbackError: string;
   clearCallbackError: () => void;
+  destination?: WorkspacePath;
 }) {
   const [mode, setMode] = useState<PasswordMode>("login");
   const [email, setEmail] = useState("");
@@ -51,6 +54,8 @@ export function AccessForm({ auth, callbackError, clearCallbackError }: {
         options: { redirectTo: new URL("/", window.location.origin).href, skipBrowserRedirect: true },
       });
       if (error || !data.url) throw error ?? new Error();
+      if (destination) sessionStorage.setItem(oauthDestinationKey, destination);
+      else sessionStorage.removeItem(oauthDestinationKey);
       window.location.assign(data.url);
     } catch {
       setError("Não foi possível abrir o login Google. Tente novamente.");
@@ -92,7 +97,10 @@ export function AccessForm({ auth, callbackError, clearCallbackError }: {
       </form>
       {!confirming && (
         <div className="access-google">
-          <button type="button" disabled={!!busy} onClick={openGoogle}>Entrar com Google <Icon name="arrow" /></button>
+          <button type="button" disabled={!!busy} onClick={openGoogle}>
+            <Image src="/brand/google-g.png" width={18} height={18} alt="" unoptimized />
+            Entrar com Google
+          </button>
         </div>
       )}
       {busy && <p className="hero-note" role="status">{busy}</p>}

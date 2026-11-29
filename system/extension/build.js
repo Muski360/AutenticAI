@@ -33,8 +33,9 @@ await build({
 const staticFiles = {
   "popup.html": "popup.html",
   "popup.css": "popup.css",
-  "brand.png": "../../assets/autenticai-lockup-horizontal-black.png",
+  "brand.png": "../../assets/autenticai-lockup-horizontal-white-cyan.png",
   "symbol.png": "../../assets/autenticai-symbol-white-cyan.png",
+  "google-g.png": "assets/google-g.png",
   "Inter.woff2": "assets/Inter-Latin.woff2",
   "icon-128.png": "assets/icon-128.png",
   "OFL-Inter.txt": "assets/OFL-Inter.txt",

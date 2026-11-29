@@ -123,136 +123,227 @@ class _EntryScreenState extends State<EntryScreen> {
       _AccessMode.confirm => 'Confirmar e-mail',
     };
 
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+    final form = Padding(
+      padding: const EdgeInsets.fromLTRB(22, 24, 22, 36),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 480),
-              child: Panel(
+          DisplayTitle(switch (_mode) {
+            _AccessMode.login => 'Acesso',
+            _AccessMode.signup => 'Cadastro',
+            _AccessMode.confirm => 'Confirmação de e-mail',
+          }),
+          const SizedBox(height: 20),
+          if (auth == null)
+            const FeedbackLine('O acesso ainda não está configurado.')
+          else
+            Form(
+              key: _form,
+              child: AutofillGroup(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const EvidenceOrbit(),
-                    const Divider(height: 24),
-                    const DisplayTitle('Análise de', 'informações'),
-                    const SizedBox(height: 18),
-                    if (auth == null)
-                      const FeedbackLine('O acesso ainda não está configurado.')
-                    else
-                      Form(
-                        key: _form,
-                        child: AutofillGroup(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (_error case final String error) ...[
-                                FeedbackLine(error, error: true),
-                                const SizedBox(height: 12),
-                              ],
-                              TextFormField(
-                                controller: _email,
-                                enabled: enabled,
-                                readOnly: _confirming,
-                                keyboardType: TextInputType.emailAddress,
-                                textInputAction: TextInputAction.next,
-                                autofillHints: const [AutofillHints.username],
-                                decoration: const InputDecoration(
-                                  labelText: 'E-mail',
-                                ),
-                                validator: (value) =>
-                                    RegExp(
-                                      r'^[^\s@]+@[^\s@]+$',
-                                    ).hasMatch(value!.trim())
-                                    ? null
-                                    : 'Informe um e-mail válido.',
-                              ),
-                              const SizedBox(height: 10),
-                              TextFormField(
-                                key: ValueKey(_mode),
-                                controller: _secret,
-                                focusNode: _confirming ? _codeFocus : null,
-                                enabled: enabled,
-                                obscureText: !_confirming,
-                                autocorrect: false,
-                                enableSuggestions: false,
-                                keyboardType: _confirming
-                                    ? TextInputType.number
-                                    : TextInputType.visiblePassword,
-                                inputFormatters: _confirming
-                                    ? [FilteringTextInputFormatter.digitsOnly]
-                                    : null,
-                                autofillHints: [
-                                  switch (_mode) {
-                                    _AccessMode.login => AutofillHints.password,
-                                    _AccessMode.signup =>
-                                      AutofillHints.newPassword,
-                                    _AccessMode.confirm =>
-                                      AutofillHints.oneTimeCode,
-                                  },
-                                ],
-                                textInputAction: TextInputAction.done,
-                                onFieldSubmitted: (_) => _submit(auth),
-                                decoration: InputDecoration(
-                                  labelText: _confirming
-                                      ? 'Código de confirmação'
-                                      : 'Senha',
-                                  helperText: _confirming
-                                      ? 'Use o código do e-mail ou confirme pelo link e volte para entrar.'
-                                      : null,
-                                  helperMaxLines: 3,
-                                ),
-                                validator: (value) => value!.isEmpty
-                                    ? (_confirming
-                                          ? 'Informe o código.'
-                                          : 'Informe a senha.')
-                                    : null,
-                              ),
-                              const SizedBox(height: 12),
-                              FilledButton(
-                                onPressed: enabled ? () => _submit(auth) : null,
-                                child: Text(action),
-                              ),
-                              TextButton(
-                                onPressed: enabled
-                                    ? () => _changeMode(
-                                        _mode == _AccessMode.login
-                                            ? _AccessMode.signup
-                                            : _AccessMode.login,
-                                      )
-                                    : null,
-                                child: Text(
-                                  _mode == _AccessMode.login
-                                      ? 'Criar conta'
-                                      : 'Voltar para entrar',
-                                ),
-                              ),
-                              if (!_confirming) ...[
-                                const Divider(height: 20),
-                                OutlinedButton.icon(
-                                  onPressed: enabled
-                                      ? () => _openGoogle(auth)
-                                      : null,
-                                  icon: const Icon(
-                                    Icons.arrow_outward,
-                                    size: 17,
-                                  ),
-                                  iconAlignment: IconAlignment.end,
-                                  label: const Text('Entrar com Google'),
-                                ),
-                              ],
-                              if (_progress case final String progress) ...[
-                                const SizedBox(height: 12),
-                                FeedbackLine(progress, progress: true),
-                              ],
-                            ],
-                          ),
-                        ),
+                    if (_error case final String error) ...[
+                      FeedbackLine(error, error: true),
+                      const SizedBox(height: 12),
+                    ],
+                    TextFormField(
+                      controller: _email,
+                      enabled: enabled,
+                      readOnly: _confirming,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      autofillHints: const [AutofillHints.username],
+                      decoration: const InputDecoration(labelText: 'E-mail'),
+                      validator: (value) =>
+                          RegExp(r'^[^\s@]+@[^\s@]+$').hasMatch(value!.trim())
+                          ? null
+                          : 'Informe um e-mail válido.',
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      key: ValueKey(_mode),
+                      controller: _secret,
+                      focusNode: _confirming ? _codeFocus : null,
+                      enabled: enabled,
+                      obscureText: !_confirming,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      keyboardType: _confirming
+                          ? TextInputType.number
+                          : TextInputType.visiblePassword,
+                      inputFormatters: _confirming
+                          ? [FilteringTextInputFormatter.digitsOnly]
+                          : null,
+                      autofillHints: [
+                        switch (_mode) {
+                          _AccessMode.login => AutofillHints.password,
+                          _AccessMode.signup => AutofillHints.newPassword,
+                          _AccessMode.confirm => AutofillHints.oneTimeCode,
+                        },
+                      ],
+                      textInputAction: TextInputAction.done,
+                      onFieldSubmitted: (_) => _submit(auth),
+                      decoration: InputDecoration(
+                        labelText: _confirming
+                            ? 'Código de confirmação'
+                            : 'Senha',
+                        helperText: _confirming
+                            ? 'Use o código do e-mail ou confirme pelo link e volte para entrar.'
+                            : null,
+                        helperMaxLines: 5,
                       ),
+                      validator: (value) => value!.isEmpty
+                          ? (_confirming
+                                ? 'Informe o código.'
+                                : 'Informe a senha.')
+                          : null,
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: enabled ? () => _submit(auth) : null,
+                      child: Text(action),
+                    ),
+                    TextButton(
+                      onPressed: enabled
+                          ? () => _changeMode(
+                              _mode == _AccessMode.login
+                                  ? _AccessMode.signup
+                                  : _AccessMode.login,
+                            )
+                          : null,
+                      child: Text(
+                        _mode == _AccessMode.login
+                            ? 'Criar conta'
+                            : 'Voltar para entrar',
+                      ),
+                    ),
+                    if (!_confirming) ...[
+                      const Divider(height: 20),
+                      OutlinedButton.icon(
+                        onPressed: enabled ? () => _openGoogle(auth) : null,
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: const Color(0xFF1F1F1F),
+                        ),
+                        icon: Image.asset(
+                          'assets/google-g.png',
+                          width: 18,
+                          height: 18,
+                          fit: BoxFit.contain,
+                          excludeFromSemantics: true,
+                        ),
+                        label: const Text('Entrar com Google'),
+                      ),
+                    ],
+                    if (_progress case final String progress) ...[
+                      const SizedBox(height: 12),
+                      FeedbackLine(progress, progress: true),
+                    ],
                   ],
                 ),
               ),
+            ),
+        ],
+      ),
+    );
+
+    return SafeArea(
+      top: false,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = !_confirming && constraints.maxWidth >= 740;
+          return ListView(
+            children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1024),
+                  child: wide
+                      ? Padding(
+                          padding: const EdgeInsets.all(32),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Expanded(child: _AccessIntro(wide: true)),
+                              const SizedBox(width: 22),
+                              Expanded(child: form),
+                            ],
+                          ),
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (!_confirming) const _AccessIntro(wide: false),
+                            Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 520,
+                                ),
+                                child: form,
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _AccessIntro extends StatelessWidget {
+  const _AccessIntro({required this.wide});
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = Theme.of(context).textTheme;
+    final roomForOrbit =
+        wide || MediaQuery.textScalerOf(context).scale(36) < 48;
+    return Container(
+      decoration: const BoxDecoration(color: navy),
+      clipBehavior: Clip.hardEdge,
+      child: Stack(
+        children: [
+          if (roomForOrbit)
+            Positioned.fill(
+              child: Align(
+                alignment: wide ? Alignment.bottomRight : Alignment.centerRight,
+                child: Transform.translate(
+                  offset: Offset(wide ? 26 : 80, wide ? 32 : 0),
+                  child: const Opacity(opacity: .58, child: EvidenceOrbit()),
+                ),
+              ),
+            ),
+          Padding(
+            padding: wide
+                ? const EdgeInsets.fromLTRB(34, 42, 44, 158)
+                : EdgeInsets.fromLTRB(22, 24, roomForOrbit ? 86 : 22, 27),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const ColoredBox(
+                  color: cyan,
+                  child: SizedBox(width: 28, height: 2),
+                ),
+                const SizedBox(height: 14),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Análise de informações',
+                    style: (wide ? type.displaySmall : type.headlineMedium)
+                        ?.copyWith(color: paper),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Investigue textos e prints e consulte as fontes da análise.',
+                  style: TextStyle(color: Color(0xFFDCE8EC)),
+                ),
+              ],
             ),
           ),
         ],

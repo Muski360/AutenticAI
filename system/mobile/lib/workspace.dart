@@ -227,10 +227,10 @@ class _WorkspaceState extends State<Workspace> {
       top: false,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
+          constraints: const BoxConstraints(maxWidth: 792),
           child: ListView(
             controller: _scroll,
-            padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
+            padding: const EdgeInsets.fromLTRB(20, 28, 20, 36),
             children: [
               if (_busy case final String progress) ...[
                 FeedbackLine(progress, progress: true),
@@ -246,14 +246,20 @@ class _WorkspaceState extends State<Workspace> {
               ],
               if (preview != null)
                 Panel(
-                  highlight: true,
+                  rule: cyan,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('Revise o conteúdo', style: type.titleLarge),
-                      const SizedBox(height: 14),
+                      const DisplayTitle('Revise o conteúdo'),
+                      const SizedBox(height: 16),
                       if (preview.text case final String text)
-                        Panel(color: surface, child: SelectableText(text)),
+                        ColoredBox(
+                          color: surface,
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: SelectableText(text),
+                          ),
+                        ),
                       if (preview.bytes case final Uint8List bytes)
                         ConstrainedBox(
                           constraints: const BoxConstraints(maxHeight: 360),
@@ -265,12 +271,12 @@ class _WorkspaceState extends State<Workspace> {
                                 const Text('Não foi possível exibir a imagem.'),
                           ),
                         ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 16),
                       const Text(
                         'Ao confirmar, seu conteúdo será enviado à Groq e à Tavily para análise.',
                         style: TextStyle(color: muted),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 16),
                       FilledButton.icon(
                         onPressed: enabled ? () => _submit(preview) : null,
                         icon: const Icon(Icons.arrow_outward, size: 17),
@@ -290,61 +296,66 @@ class _WorkspaceState extends State<Workspace> {
                   ),
                 )
               else ...[
-                const DisplayTitle('Nova', 'análise'),
+                const DisplayTitle('Nova análise'),
+                const SizedBox(height: 8),
+                const Text(
+                  'Digite um texto ou escolha um print para revisar.',
+                  style: TextStyle(color: muted),
+                ),
                 const SizedBox(height: 18),
-                Panel(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      TextField(
-                        controller: _text,
-                        enabled: enabled,
-                        minLines: 3,
-                        maxLines: 6,
-                        maxLength: maxText,
-                        decoration: const InputDecoration(
-                          labelText: 'Texto para análise',
-                        ),
-                      ),
-                      FilledButton.icon(
-                        onPressed: enabled ? _reviewText : null,
-                        icon: const Icon(Icons.arrow_outward, size: 17),
-                        iconAlignment: IconAlignment.end,
-                        label: const Text('Revisar texto'),
-                      ),
-                      const SizedBox(height: 6),
-                      OutlinedButton.icon(
-                        onPressed: enabled ? _pickImage : null,
-                        icon: const Icon(Icons.image_outlined, size: 18),
-                        label: const Text('Escolher print'),
-                      ),
-                    ],
+                TextField(
+                  controller: _text,
+                  enabled: enabled,
+                  minLines: 4,
+                  maxLines: 6,
+                  maxLength: maxText,
+                  decoration: const InputDecoration(
+                    labelText: 'Texto para análise',
+                    floatingLabelBehavior: FloatingLabelBehavior.always,
                   ),
                 ),
-              ],
-              const SizedBox(height: 14),
-              Panel(
-                color: navy,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                const SizedBox(height: 4),
+                OverflowBar(
+                  spacing: 8,
+                  overflowSpacing: 8,
+                  overflowAlignment: OverflowBarAlignment.start,
                   children: [
-                    Text(
-                      'Captura de tela',
-                      style: type.titleLarge?.copyWith(color: cyan),
+                    FilledButton.icon(
+                      onPressed: enabled ? _reviewText : null,
+                      icon: const Icon(Icons.arrow_forward, size: 17),
+                      iconAlignment: IconAlignment.end,
+                      label: const Text('Revisar texto'),
                     ),
-                    const SizedBox(height: 7),
+                    OutlinedButton.icon(
+                      onPressed: enabled ? _pickImage : null,
+                      icon: const Icon(Icons.image_outlined, size: 18),
+                      label: const Text('Escolher print'),
+                    ),
+                  ],
+                ),
+              ],
+              if (report != null) ...[
+                const SizedBox(height: 32),
+                ReportView(report: report),
+              ],
+              const SizedBox(height: 28),
+              Panel(
+                color: tint,
+                rule: blue,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text('Captura de tela', style: type.titleLarge),
+                    ),
+                    const SizedBox(height: 6),
                     const Text(
                       'Use o botão flutuante para capturar a tela de outro app.',
-                      style: TextStyle(color: Color(0xFFD8E5ED)),
+                      style: TextStyle(color: muted),
                     ),
-                    const SizedBox(height: 10),
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: paper,
-                        foregroundColor: navy,
-                        disabledBackgroundColor: const Color(0xFF29485D),
-                        disabledForegroundColor: const Color(0xFFB9CAD4),
-                      ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
                       onPressed: enabled ? _toggleOverlay : null,
                       icon: const Icon(Icons.screenshot_outlined, size: 18),
                       label: Text(
@@ -358,89 +369,80 @@ class _WorkspaceState extends State<Workspace> {
                   ],
                 ),
               ),
-              if (report != null) ...[
-                const SizedBox(height: 24),
-                ReportView(report: report),
-              ],
-              const SizedBox(height: 22),
-              Panel(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text('Histórico', style: type.titleLarge),
-                    const SizedBox(height: 10),
-                    OutlinedButton.icon(
-                      onPressed: enabled ? () => _loadHistory(0) : null,
-                      icon: const Icon(Icons.schedule_outlined, size: 18),
-                      label: Text(
-                        history == null
-                            ? 'Abrir histórico'
-                            : 'Atualizar histórico',
-                      ),
-                    ),
-                    if (history != null) ...[
-                      if (history.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 10),
-                          child: Text(
-                            _offset == 0
-                                ? 'Você ainda não tem análises.'
-                                : 'Fim do histórico.',
-                            style: const TextStyle(color: muted),
-                          ),
-                        ),
-                      for (final item in history) ...[
-                        const Divider(height: 20),
-                        Text(_historyTitle(item.text), style: type.titleMedium),
-                        Wrap(
-                          children: [
-                            TextButton(
-                              onPressed: enabled
-                                  ? () => _run('Carregando análise…', () async {
-                                      final detail = await _api.detail(item.id);
-                                      if (mounted) {
-                                        setState(() => _report = detail);
-                                      }
-                                    })
-                                  : null,
-                              child: const Text('Ver análise'),
-                            ),
-                            TextButton(
-                              style: TextButton.styleFrom(
-                                foregroundColor: danger,
-                              ),
-                              onPressed: enabled
-                                  ? () => _delete(item.id)
-                                  : null,
-                              child: const Text('Excluir'),
-                            ),
-                          ],
-                        ),
-                      ],
-                      Wrap(
-                        children: [
-                          if (_offset > 0)
-                            TextButton(
-                              onPressed: enabled
-                                  ? () =>
-                                        _loadHistory(_offset - historyPageSize)
-                                  : null,
-                              child: const Text('Anterior'),
-                            ),
-                          if (history.length == historyPageSize)
-                            TextButton(
-                              onPressed: enabled
-                                  ? () =>
-                                        _loadHistory(_offset + historyPageSize)
-                                  : null,
-                              child: const Text('Próxima'),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ],
+              const SizedBox(height: 20),
+              const Divider(height: 20),
+              Semantics(
+                header: true,
+                child: Text('Histórico', style: type.titleLarge),
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: enabled ? () => _loadHistory(0) : null,
+                  icon: const Icon(Icons.schedule_outlined, size: 18),
+                  label: Text(
+                    history == null ? 'Abrir histórico' : 'Atualizar histórico',
+                  ),
                 ),
               ),
+              if (history != null) ...[
+                if (history.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Text(
+                      _offset == 0
+                          ? 'Você ainda não tem análises.'
+                          : 'Fim do histórico.',
+                      style: const TextStyle(color: muted),
+                    ),
+                  ),
+                for (final item in history) ...[
+                  const Divider(height: 28),
+                  Text(_historyTitle(item.text), style: type.titleMedium),
+                  Wrap(
+                    spacing: 4,
+                    children: [
+                      TextButton.icon(
+                        onPressed: enabled
+                            ? () => _run('Carregando análise…', () async {
+                                final detail = await _api.detail(item.id);
+                                if (mounted) {
+                                  setState(() => _report = detail);
+                                }
+                              })
+                            : null,
+                        icon: const Icon(Icons.arrow_outward, size: 16),
+                        iconAlignment: IconAlignment.end,
+                        label: const Text('Ver análise'),
+                      ),
+                      TextButton(
+                        style: TextButton.styleFrom(foregroundColor: danger),
+                        onPressed: enabled ? () => _delete(item.id) : null,
+                        child: const Text('Excluir'),
+                      ),
+                    ],
+                  ),
+                ],
+                Wrap(
+                  children: [
+                    if (_offset > 0)
+                      TextButton(
+                        onPressed: enabled
+                            ? () => _loadHistory(_offset - historyPageSize)
+                            : null,
+                        child: const Text('Anterior'),
+                      ),
+                    if (history.length == historyPageSize)
+                      TextButton(
+                        onPressed: enabled
+                            ? () => _loadHistory(_offset + historyPageSize)
+                            : null,
+                        child: const Text('Próxima'),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),

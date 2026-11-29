@@ -119,9 +119,16 @@ class _AccountState extends State<Account> {
         title: const BrandLockup(),
         actions: [
           if (session != null)
-            TextButton(
-              onPressed: _busy ? null : _signOut,
-              child: const Text('Sair'),
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: TextButton(
+                onPressed: _busy ? null : _signOut,
+                style: TextButton.styleFrom(
+                  foregroundColor: paper,
+                  disabledForegroundColor: const Color(0xFFABBCC3),
+                ),
+                child: const Text('Sair'),
+              ),
             ),
         ],
       ),
