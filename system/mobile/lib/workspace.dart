@@ -50,6 +50,9 @@ class _WorkspaceState extends State<Workspace> {
     _lifecycle;
     android.setMethodCallHandler((call) async {
       if (call.method == 'captureReady') await _syncAndroid();
+      if (call.method == 'overlayChanged' && mounted) {
+        setState(() => _overlay = call.arguments == true);
+      }
     });
     unawaited(_syncAndroid());
   }
@@ -60,13 +63,15 @@ class _WorkspaceState extends State<Workspace> {
         'overlayStatus',
       );
       if (!mounted) return;
+      setState(() {
+        _allowed = status?['allowed'] ?? false;
+        _overlay = status?['active'] ?? false;
+      });
       final capture = await android.invokeMapMethod<String, Object>(
         'takeCapture',
       );
       if (!mounted) return;
       setState(() {
-        _allowed = status?['allowed'] ?? false;
-        _overlay = status?['active'] ?? false;
         if (capture?['error'] case final String error) {
           _error = error;
         } else if (capture?['image'] case final Uint8List image) {
@@ -148,7 +153,6 @@ class _WorkspaceState extends State<Workspace> {
       return;
     }
     await android.invokeMethod<void>(_overlay ? 'stopOverlay' : 'startOverlay');
-    if (mounted) setState(() => _overlay = !_overlay);
   });
 
   Future<void> _submit(AnalysisInput input) =>
@@ -351,7 +355,8 @@ class _WorkspaceState extends State<Workspace> {
                     ),
                     const SizedBox(height: 6),
                     const Text(
-                      'Use o botão flutuante para capturar a tela de outro app.',
+                      'Toque na logo flutuante para capturar. Segure para mover '
+                      'ou arraste até a lixeira para remover.',
                       style: TextStyle(color: muted),
                     ),
                     const SizedBox(height: 12),

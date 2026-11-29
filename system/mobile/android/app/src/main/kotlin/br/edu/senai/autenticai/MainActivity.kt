@@ -12,6 +12,9 @@ import java.io.ByteArrayOutputStream
 class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var picker: MethodChannel.Result? = null
+    private val reportOverlayStatus: (Boolean) -> Unit = { active ->
+        channel?.invokeMethod("overlayChanged", active)
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -61,6 +64,16 @@ class MainActivity : FlutterActivity() {
                 result.error("android", "Não foi possível concluir a ação no Android.", null)
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        OverlayService.statusListener = reportOverlayStatus
+    }
+
+    override fun onStop() {
+        if (OverlayService.statusListener === reportOverlayStatus) OverlayService.statusListener = null
+        super.onStop()
     }
 
     override fun onResume() {

@@ -16,6 +16,8 @@ Execute os comandos em `system/mobile/`. Use `node flutter.mjs apk` para gerar u
 1. Entre com Google ou e-mail e senha. Ao cadastrar uma conta, informe o código recebido no próprio app. Use **Abrir histórico** para validar a sessão no Supabase. [Configuração de e-mail](../backend/README.md#login-por-e-mail) · [Testes de login](../../docs/relatorios_testes/login.md)
 2. Digite um texto e clique em **Revisar texto**, ou use **Escolher print**. A prévia permite confirmar ou cancelar.
 3. Para capturar outro app, use **Autorizar sobreposição** e permita que o AutenticAI apareça sobre outros apps. Volte e toque em **Ativar botão flutuante**.
-4. Abra a tela desejada, toque em **Capturar** e autorize a captura no diálogo do Android. A prévia aparece no AutenticAI. Use **Cancelar prévia** para testar a captura sem gastar cota.
+4. Abra a tela desejada, toque na logo flutuante e autorize a captura no diálogo do Android. A prévia aparece no AutenticAI. Use **Cancelar prévia** para testar a captura sem gastar cota.
 
-O Android pede consentimento para cada captura. O app encerra a sessão depois de obter uma imagem, mantém a prévia em memória e informa quando o Android não retorna uma imagem legível. Para remover o botão, toque em **Desativar botão flutuante**. Execute `flutter analyze` e `flutter test` para validar o projeto.
+Segure a logo até aparecer a lixeira vermelha. Arraste a logo e solte para posicioná-la. Para remover o botão, solte sobre a lixeira ou toque em **Desativar botão flutuante** no app.
+
+O Android pede consentimento para cada captura. O app encerra a sessão depois de obter uma imagem, mantém a prévia em memória e informa quando o Android não retorna uma imagem legível. Execute `flutter analyze` e `flutter test` para validar o projeto.
