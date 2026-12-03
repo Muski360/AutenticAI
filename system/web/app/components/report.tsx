@@ -11,17 +11,83 @@ const classifications = {
 type Classification = keyof typeof classifications;
 const verdictOrder = Object.keys(classifications) as Classification[];
 
+const criteria = {
+  padroes: "Padrões linguísticos",
+  previsibilidade: "Previsibilidade",
+  estrutura: "Estrutura",
+  repeticao: "Repetição",
+  vocabulario: "Vocabulário",
+  naturalidade: "Naturalidade",
+  contexto: "Contextualização",
+};
+
+type AiAssessment = {
+  pontuacao: number | null;
+  conclusao: string;
+  evidencias: { criterio: keyof typeof criteria; sinal: "ia" | "humano"; trecho: string; explicacao: string }[];
+};
+
 export type ReportData = {
   texto_analisado?: string;
   afirmacoes: { texto: string; classificacao: Classification; justificativa: string; fontes: number[] }[];
   fontes: { titulo: string; url: string }[];
   indicios_ia?: string | null;
+  analise_ia?: AiAssessment | null;
   limitacao?: string | null;
 };
 
 export function Verdict({ classification }: { classification: Classification }) {
   const { label, icon } = classifications[classification];
   return <span className="verdict" data-verdict={classification}><Icon name={icon} /> {label}</span>;
+}
+
+function AiSignals({ assessment, legacy }: { assessment?: AiAssessment | null; legacy?: string | null }) {
+  if (!assessment && legacy === undefined) return null;
+  const score = assessment?.pontuacao;
+  const evidence = assessment?.evidencias ?? [];
+  const aiCount = evidence.filter(item => item.sinal === "ia").length;
+  return (
+    <section className="ai-note" aria-labelledby="report-ai-heading">
+      <h3 className="report-heading" id="report-ai-heading">Indícios de conteúdo gerado por IA</h3>
+      <div className="ai-overview">
+        {score != null && (
+          <div className="ai-score">
+            <span className="ai-score-value" aria-hidden="true">{score}%</span>
+            <div className="ai-score-scale">
+              <meter min={0} max={100} value={score} aria-label="Pontuação heurística de indícios de IA" aria-valuetext={`${score}%`} />
+              <p>{aiCount} de {evidence.length} critérios com evidência apontaram indícios de IA.</p>
+            </div>
+          </div>
+        )}
+        <p className={assessment ? "ai-conclusion" : undefined}>
+          {assessment?.conclusao ?? (legacy || "Este relatório não registra indícios de IA.")}
+        </p>
+        <p className="field-note">{assessment ? "Estimativa heurística. Indícios não comprovam autoria." : "Indícios não confirmam autoria."}</p>
+      </div>
+      {evidence.length > 0 && (
+        <div className="ai-evidence">
+          {(["ia", "humano"] as const).map(signal => {
+            const items = evidence.filter(item => item.sinal === signal);
+            if (!items.length) return null;
+            return (
+              <section className="ai-evidence-group" key={signal}>
+                <h4>{signal === "ia" ? "Indícios de geração por IA" : "Traços compatíveis com escrita humana"}</h4>
+                <ul role="list">
+                  {items.map(item => (
+                    <li key={item.criterio}>
+                      <strong>{criteria[item.criterio]}</strong>
+                      <blockquote>“{item.trecho}”</blockquote>
+                      <p>{item.explicacao}</p>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
 }
 
 export function ReportBody({ report }: { report: ReportData }) {
@@ -103,13 +169,7 @@ export function ReportBody({ report }: { report: ReportData }) {
           ) : <p className="report-empty">Nenhuma fonte disponível para este relatório.</p>}
         </aside>
       </div>
-      {report.indicios_ia !== undefined && (
-        <section className="ai-note" aria-labelledby="report-ai-heading">
-          <h3 className="report-heading" id="report-ai-heading">Indícios de conteúdo gerado por IA</h3>
-          <p>{report.indicios_ia || "O relatório não apontou indícios."}</p>
-          <p className="field-note">Indícios não confirmam autoria.</p>
-        </section>
-      )}
+      <AiSignals assessment={report.analise_ia} legacy={report.indicios_ia} />
     </div>
   );
 }

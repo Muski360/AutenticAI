@@ -62,7 +62,29 @@ A captura não fica ativa continuamente. Detalhes e requisitos variam com a vers
 
 ## Resultado e níveis de análise
 
-A verificação factual e os indícios de conteúdo gerado por IA aparecem em seções separadas. A Groq pode descrever sinais observados. Esses sinais não comprovam autoria e não são apresentados em porcentagem.
+A verificação factual e os indícios de conteúdo gerado por IA são avaliados separadamente. Na web, o relatório de indícios mostra uma conclusão, trechos do conteúdo e explicações para sinais compatíveis com geração por IA ou escrita humana.
+
+A Groq examina sete critérios em três famílias.
+
+**Forma**
+
+1. **Padrões linguísticos.** Variação na sintaxe e na cadência das frases.
+2. **Previsibilidade.** Uso de sequências formulaicas além do esperado para o gênero do texto.
+3. **Estrutura.** Organização e encadeamento do argumento.
+
+**Léxico**
+
+4. **Repetição.** Recorrência de formulações ou ideias sem função aparente.
+5. **Vocabulário.** Precisão das escolhas de palavras no contexto.
+
+**Discurso**
+
+6. **Naturalidade.** Fluidez da escrita e variação de voz.
+7. **Contextualização.** Relação entre os detalhes narrados e a situação descrita.
+
+O Worker confere os trechos no texto original e conta uma evidência por critério, sem sobreposição. A pontuação exige pelo menos 60 palavras e evidências em **três ou mais critérios de pelo menos duas famílias**.
+
+O índice de 0 a 100% é a proporção de critérios com evidência que apontam para IA. Se dois de três critérios válidos apontam para IA, o índice é 67%. A porcentagem resume os sinais observados. A autoria continua incerta. Amostras insuficientes e falhas na avaliação retornam um resultado inconclusivo sem porcentagem. [Contrato da API e migração](../system/backend/README.md#indícios-de-geração-por-ia)
 
 Web e Android oferecem esforço Leve no Gratuito e seletores demonstrativos Médio, Alto e Ultra no Plus. Todos usam o pipeline Light com a mesma busca e os mesmos modelos. Uma implementação de maior profundidade para os níveis superiores é uma proposta futura.
 

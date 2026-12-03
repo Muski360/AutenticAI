@@ -274,6 +274,40 @@ details .content { padding: 1rem; border-inline-start: 2px solid var(--border); 
 .report-empty { padding: .85rem 1rem; border-block: 1px solid var(--border); color: var(--muted); background: var(--paper); }
 .ai-note { margin-top: 1.65rem; padding: clamp(1rem, 2.5vw, 1.5rem); border-inline-start: 3px solid var(--blue); background: #eaf3f4; }
 .ai-note .report-heading { margin-bottom: .5rem; }
+.ai-score {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(.75rem, 3vw, 1.5rem);
+  max-width: 38rem;
+  margin-block: 1.1rem .95rem;
+}
+.ai-score-value { color: var(--blue); font: 400 clamp(2rem, 5vw, 3.65rem) / 1 var(--display); font-variant-numeric: tabular-nums; }
+.ai-score-scale meter { display: block; inline-size: 100%; block-size: .6rem; }
+.ai-score-scale meter::-webkit-meter-bar { border: 0; border-radius: 1rem; background: #d2e1e3; }
+.ai-score-scale meter::-webkit-meter-optimum-value { border-radius: 1rem; background: var(--blue); }
+.ai-score-scale meter::-moz-meter-bar { border-radius: 1rem; background: var(--blue); }
+.ai-score-scale p { margin-top: .4rem; color: var(--muted); font-size: .84rem; line-height: 1.4; }
+.ai-conclusion { font-weight: 650; }
+.ai-evidence {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+  margin-top: 1.15rem;
+}
+.ai-evidence-group { min-width: 0; padding: .95rem; border: 1px solid var(--border); background: var(--paper); }
+.ai-evidence-group h4 { margin: 0; color: var(--navy); font-size: .95rem; }
+.ai-evidence-group ul { display: grid; gap: .85rem; margin: .75rem 0 0; padding: 0; list-style: none; }
+.ai-evidence-group li { padding-top: .75rem; border-top: 1px solid var(--border); font-size: .9rem; }
+.ai-evidence-group li strong { color: var(--blue); font-size: .82rem; }
+.ai-evidence-group blockquote {
+  margin-block: .3rem .45rem;
+  padding-inline-start: .65rem;
+  border-inline-start: 2px solid var(--border);
+  white-space: pre-wrap;
+}
+.ai-evidence-group li p { color: var(--muted); }
 .danger-button { color: var(--danger); border-color: #e7bbbb; }
 
 @media (prefers-reduced-motion: no-preference) {

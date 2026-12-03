@@ -35,6 +35,7 @@ erDiagram
         uuid usuario_id FK
         text texto_analisado
         text indicios_ia
+        jsonb analise_ia
         text limitacao
         timestamptz criada_em
     }
@@ -61,7 +62,7 @@ erDiagram
 ## Como ler o modelo
 
 - **Usuário:** identificado pelo ID de `auth.users` do Supabase. Um usuário pode realizar várias análises.
-- **Análise:** guarda o texto enviado ou extraído da imagem, os indícios de IA e a data. Indícios de IA são uma descrição, não uma confirmação de autoria.
+- **Análise:** guarda o texto enviado ou extraído da imagem, os indícios de IA e a data. O campo opcional `analise_ia` contém pontuação heurística, conclusão e evidências. O campo textual `indicios_ia` preserva a compatibilidade com os clientes e registros anteriores.
 - **Afirmação:** registra o texto identificado, sua classificação e justificativa. Uma análise pode ter várias afirmações.
 - **Fonte:** registra título e endereço de uma fonte retornada para a análise. Uma afirmação pode usar várias fontes, e uma fonte pode fundamentar várias afirmações da mesma análise; a tabela de ligação registra essas relações.
 

@@ -39,7 +39,7 @@ Para simular o upgrade, o usuário autenticado abre o checkout na web ou no Andr
 | **Acesso** | Entrar com Google ou e-mail e senha, criar conta, confirmar o e-mail com um código e encerrar a sessão. |
 | **Nova análise** | Na web e no Android, digitar texto, escolher print e selecionar esforço. No Android, também iniciar captura pelo botão flutuante. Na extensão, ler a aba ativa. |
 | **Prévia** | Mostrar o texto ou a imagem que será enviada, informar o uso de IA e permitir confirmar ou cancelar. |
-| **Resultado** | Mostrar afirmações, classificação, justificativas e fontes disponíveis. Apresentar indícios de IA separadamente, sem percentual ou garantia de autoria. |
+| **Resultado** | Mostrar afirmações, classificação, justificativas e fontes disponíveis. Na web, apresentar indícios de IA em uma seção própria com conclusão, trechos, explicações e índice heurístico quando houver evidências suficientes. |
 | **Histórico** | Consultar e excluir as próprias análises; mostrar texto, resultado e fontes, sem guardar o print original. |
 | **Planos e checkout** | Comparar Gratuito e Plus, consultar o plano atual e simular a ativação do Plus com PIX ilustrativo quando habilitada. |
 | **Configurações** | Na web e no Android, alterar a confirmação antes do envio e o nome, consultar e-mail e plano, faturamento demonstrativo e utilização. |

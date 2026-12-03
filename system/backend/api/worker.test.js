@@ -21,6 +21,20 @@ const postText = (text, effort) => new Request('https://worker.example/analises'
   body: JSON.stringify({ texto: text, esforco: effort }),
 });
 const transcribedText = 'Uma afirmação extraída.';
+const sample = [
+  'O piloto começou numa terça (dia 14), com duas equipes no galpão da Vila Nova.',
+  'É fundamental garantir o sucesso de todas as iniciativas propostas.',
+  'Nesse contexto, é importante destacar a relevância da implementação.',
+  'Na prática, cheguei às sete, mas a chave do portão ainda estava com o Joel.',
+  'Anotei o horário no caderno azul porque o relógio da sala estava parado.',
+].join('\n');
+const signal = (criterio, sinal, trecho, explicacao) => ({ criterio, sinal, trecho, explicacao });
+const sampleSignals = [
+  signal('previsibilidade', 'ia', 'É fundamental garantir o sucesso de todas as iniciativas propostas.', 'A frase segue uma fórmula de ênfase sem especificar o que seria o sucesso do piloto.'),
+  signal('vocabulario', 'ia', 'Nesse contexto, é importante destacar a relevância da implementação.', 'A escolha de termos abstratos destoa dos detalhes concretos usados para relatar o piloto.'),
+  signal('contexto', 'humano', 'com o Joel. Anotei o horário no caderno azul', 'A referência à chave do Joel liga um imprevisto local à anotação do horário.'),
+];
+const completion = content => Response.json({ choices: [{ finish_reason: 'stop', message: { content } }] });
 
 test('preserva a quebra de linha original e rejeita afirmações parafraseadas', async t => {
   t.mock.method(globalThis, 'fetch', async url => {
@@ -124,6 +138,8 @@ test('analisa texto e imagem, vincula fontes verificáveis e salva o relatório'
     assert.equal(relatorio.afirmacoes.length, 2);
     assert.deepEqual(relatorio.afirmacoes[0].fontes, [1]);
     assert.equal(relatorio.afirmacoes[1].classificacao, 'inconclusiva');
+    assert.equal(relatorio.analise_ia.pontuacao, null);
+    assert.equal(relatorio.indicios_ia, relatorio.analise_ia.conclusao);
     assert.ok(!options.body.includes('iVBORw0KGgo='));
     saved++;
     return Response.json(id);
@@ -144,6 +160,7 @@ test('analisa texto e imagem, vincula fontes verificáveis e salva o relatório'
 });
 
 test('consulta e exclui análises pelo token do usuário', async t => {
+  const analise_ia = { pontuacao: 67, conclusao: 'Conclusão da análise.', evidencias: sampleSignals };
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     const { pathname, searchParams } = new URL(url);
     assert.equal(options.headers.authorization, token.authorization);
@@ -151,11 +168,13 @@ test('consulta e exclui análises pelo token do usuário', async t => {
     if (!searchParams.has('id')) {
       assert.equal(searchParams.get('limit'), '20');
       assert.equal(searchParams.get('offset'), '20');
+      assert.ok(!searchParams.get('select').includes('analise_ia'));
       return Response.json([{ id }]);
     }
     assert.equal(searchParams.get('id'), `eq.${id}`);
     if (options.method === 'DELETE') return Response.json([{ id }]);
-    return Response.json([{ id, afirmacoes: [{
+    assert.ok(searchParams.get('select').includes('analise_ia'));
+    return Response.json([{ id, analise_ia, afirmacoes: [{
       ordem: 1, texto: 'Afirmação', afirmacao_fontes: [{ fonte_ordem: 2 }],
     }], fontes: [{ ordem: 2, titulo: 'Fonte' }] }]);
   });
@@ -163,7 +182,9 @@ test('consulta e exclui análises pelo token do usuário', async t => {
   const list = await worker.fetch(new Request(`${url}?offset=20`, { headers: token }), env);
   assert.deepEqual(await list.json(), [{ id }]);
   const item = await worker.fetch(new Request(`${url}/${id}`, { headers: token }), env);
-  assert.deepEqual((await item.json()).afirmacoes[0].fontes, [2]);
+  const report = await item.json();
+  assert.deepEqual(report.afirmacoes[0].fontes, [2]);
+  assert.deepEqual(report.analise_ia, analise_ia);
   const deletion = await worker.fetch(new Request(`${url}/${id}`, { method: 'DELETE', headers: token }), env);
   assert.equal(deletion.status, 204);
 });
@@ -185,7 +206,7 @@ test('exige as duas chaves de análise e mantém o histórico disponível sem el
   assert.deepEqual(await history.json(), []);
 });
 
-test('ignora fontes inválidas e dispensa a Groq quando não há evidências', async t => {
+test('ignora fontes inválidas e deixa a amostra curta sem pontuação', async t => {
   const fetchMock = t.mock.method(globalThis, 'fetch', async url => {
     assert.equal(new URL(url).hostname, 'api.tavily.com');
     return Response.json({ results: [
@@ -197,7 +218,90 @@ test('ignora fontes inválidas e dispensa a Groq quando não há evidências', a
   const report = await analyze(env, { text: 'Uma afirmação.' });
   assert.deepEqual(report.fontes, []);
   assert.deepEqual(report.afirmacoes, []);
+  assert.equal(report.analise_ia.pontuacao, null);
+  assert.match(report.analise_ia.conclusao, /Inconclusivo/);
   assert.equal(fetchMock.mock.callCount(), 1);
+});
+
+test('calcula os indícios com trechos reais mesmo quando a pesquisa não encontra fontes', async t => {
+  const fetchMock = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (new URL(url).hostname === 'api.tavily.com') return Response.json({ results: [] });
+    assert.equal(new URL(url).hostname, 'api.groq.com');
+    const request = JSON.parse(options.body);
+    assert.equal(request.response_format.json_schema.name, 'analise_ia');
+    assert.deepEqual(JSON.parse(request.messages[1].content), { texto: sample });
+    return completion(JSON.stringify({
+      amostra_avaliavel: true,
+      pontuacao: 100,
+      evidencias: [
+        ...sampleSignals,
+        signal('estrutura', 'ia', 'Trecho inventado.', 'Explicação inventada.'),
+        signal('repeticao', 'ia', 'é importante destacar', 'Sobrepõe um trecho anterior.'),
+        signal('previsibilidade', 'ia', 'Anotei o horário no caderno azul', 'Repete um critério.'),
+        signal('naturalidade', 'humano', 'dia 14', 'Trecho curto demais.'),
+      ],
+    }));
+  });
+  const report = await analyze(env, { text: sample });
+  assert.deepEqual(report.afirmacoes, []);
+  assert.deepEqual(report.fontes, []);
+  assert.equal(fetchMock.mock.callCount(), 2);
+  assert.equal(report.analise_ia.pontuacao, 67);
+  assert.match(report.indicios_ia, /Predominam indícios/);
+  assert.deepEqual(report.analise_ia.evidencias, [
+    ...sampleSignals.slice(0, 2),
+    { ...sampleSignals[2], trecho: 'com o Joel.\nAnotei o horário no caderno azul' },
+  ]);
+});
+
+test('recusa pontuar amostras sem contexto ou sem evidências em duas famílias', async t => {
+  const formOnly = [
+    sampleSignals[0],
+    signal('padroes', 'ia', 'Nesse contexto, é importante destacar a relevância da implementação.', 'A oração volta a usar uma fórmula de ênfase.'),
+    signal('estrutura', 'ia', 'Anotei o horário no caderno azul porque o relógio da sala estava parado.', 'O parágrafo termina ligando as anotações a um imprevisto.'),
+  ];
+  let assessable = false;
+  t.mock.method(globalThis, 'fetch', async url => {
+    if (new URL(url).hostname === 'api.tavily.com') return Response.json({ results: [] });
+    assert.equal(new URL(url).hostname, 'api.groq.com');
+    return completion(JSON.stringify({ amostra_avaliavel: assessable, evidencias: formOnly }));
+  });
+  const insufficient = await analyze(env, { text: sample });
+  assert.equal(insufficient.analise_ia.pontuacao, null);
+  assert.match(insufficient.analise_ia.conclusao, /pouco contexto/);
+  assessable = true;
+  const narrow = await analyze(env, { text: sample });
+  assert.equal(narrow.analise_ia.pontuacao, null);
+  assert.equal(narrow.analise_ia.evidencias.length, 3);
+  assert.match(narrow.analise_ia.conclusao, /poucas evidências independentes/);
+});
+
+test('preserva a verificação factual quando a avaliação de indícios falha', async t => {
+  const claim = sample.split('\n')[0];
+  let badResponse = () => completion('{');
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (new URL(url).hostname === 'api.tavily.com') {
+      return Response.json({ results: [{ url: 'https://source.test/', content: claim }] });
+    }
+    assert.equal(new URL(url).hostname, 'api.groq.com');
+    if (JSON.parse(options.body).response_format.json_schema.name === 'analise_ia') return badResponse();
+    return completion(JSON.stringify({
+      afirmacoes: [{ texto: claim, classificacao: 'sustentada', justificativa: 'A fonte confirma o relato.', fontes: [1] }],
+      limitacao: null,
+    }));
+  });
+  for (const response of [
+    () => completion('{'),
+    () => completion(JSON.stringify({ amostra_avaliavel: 'sim', evidencias: [] })),
+    () => new Response(null, { status: 429 }),
+  ]) {
+    badResponse = response;
+    const report = await analyze(env, { text: sample });
+    assert.equal(report.afirmacoes[0].classificacao, 'sustentada');
+    assert.deepEqual(report.afirmacoes[0].fontes, [1]);
+    assert.equal(report.analise_ia.pontuacao, null);
+    assert.match(report.analise_ia.conclusao, /indisponível/);
+  }
 });
 
 test('expõe Retry-After e preserva CORS e no-store em erros da Groq', async t => {

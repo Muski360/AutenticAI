@@ -2,6 +2,8 @@
 
 Cliente em Next.js para login com Google ou e-mail e senha, análise de texto ou print e histórico.
 
+Os relatórios apresentam indícios linguísticos em uma seção própria, com conclusão, trechos do conteúdo e explicações. A pontuação é uma estimativa heurística exibida quando há evidências suficientes. O histórico antigo continua exibindo o resumo textual. [Metodologia e contrato da API](../backend/README.md#indícios-de-geração-por-ia)
+
 A página inicial continua disponível com a sessão ativa. Use `/analise` para enviar conteúdo e `/historico` para consultar análises salvas. Ao acessar qualquer uma dessas páginas sem sessão, entre na conta para continuar.
 
 A seção **Planos** da página inicial e a rota `/planos` comparam Gratuito e Plus. O checkout exige login e encaminha visitantes sem sessão para `/planos/entrar`. A ativação via PIX demonstrativo requer `DEMO_CHECKOUT_ENABLED=true` no Worker. O QR Code contém apenas texto ilustrativo e o total a pagar é R$ 0,00. A cota e o acesso aos esforços vêm da API. [Configuração de planos e cotas](../backend/README.md#planos-e-cotas)

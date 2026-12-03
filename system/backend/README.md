@@ -1,6 +1,6 @@
 # API do AutenticAI
 
-A API recebe texto ou print, pesquisa fontes com a Tavily e usa a Groq para analisar o conteúdo com as evidências encontradas. O Supabase guarda o relatório no histórico da conta.
+A API recebe texto ou print, pesquisa fontes com a Tavily e usa a Groq para verificar afirmações. Uma avaliação separada examina indícios linguísticos no conteúdo. O Supabase guarda o relatório no histórico da conta.
 
 ## Configuração
 
@@ -15,7 +15,7 @@ O `system/backend/.env` fornece a configuração local para a API e os clientes.
 
 Com o Worker local em execução, use `npm run smoke` em outro terminal. O comando verifica saúde, CORS, rejeição de sessão ausente ou inválida e conexão com o Supabase. Ele também informa se os provedores Google e e-mail estão habilitados. [Relatórios de login](../../docs/relatorios_testes/login.md) · [Análise com Groq e Tavily](../../docs/relatorios_testes/groq_tavily.md)
 
-A análise usa `openai/gpt-oss-120b` por padrão. Um print exige uma chamada de transcrição adicional à Groq. Cada pesquisa básica da Tavily consome um crédito. Use as cotas gratuitas das duas contas, com a cobrança por uso da Tavily desativada. [Limites da Groq](https://console.groq.com/docs/rate-limits) · [Créditos da Tavily](https://docs.tavily.com/documentation/api-credits)
+A análise usa `openai/gpt-oss-120b` por padrão. Um print exige uma chamada de transcrição adicional à Groq. A avaliação de indícios faz uma chamada estruturada em paralelo à verificação factual quando o texto tem pelo menos 60 palavras. Cada pesquisa básica da Tavily consome um crédito. Use as cotas gratuitas das duas contas, com a cobrança por uso da Tavily desativada. [Limites da Groq](https://console.groq.com/docs/rate-limits) · [Créditos da Tavily](https://docs.tavily.com/documentation/api-credits)
 
 ## Login por e-mail
 
@@ -51,6 +51,12 @@ As rotas de análise esperam o token de acesso do Supabase em `Authorization: Be
 | `GET /conta/utilizacao` | Retorna `hoje`, `mes` e `total` das verificações registradas da conta autenticada. |
 
 O texto pode ter até 20.000 caracteres. A imagem deve ser PNG, JPEG ou WebP e ter até 5 MiB. O histórico guarda o texto analisado, as afirmações, os indícios de IA e as fontes. A imagem é processada durante a solicitação.
+
+### Indícios de geração por IA
+
+`POST /analises` e `GET /analises/:id` incluem `analise_ia` com `pontuacao`, `conclusao` e `evidencias`. Cada evidência informa critério, sinal compatível, trecho original e explicação. O campo textual `indicios_ia` continua disponível para os clientes existentes. Registros anteriores têm `analise_ia: null`. A migração usa a mesma função de salvamento e as políticas de histórico por conta. [Migração de indícios de IA](supabase/migrations/20261203000200_indicios_ia.sql)
+
+O índice é a parcela dos critérios com evidência que apontam para IA, arredondada para um inteiro de 0 a 100. O Worker confere os trechos contra o conteúdo recebido e conta uma evidência por critério, sem sobreposição de trechos. A pontuação exige pelo menos três critérios em duas famílias entre forma, léxico e discurso. Amostras insuficientes e falhas da avaliação retornam `pontuacao: null`. A avaliação pode ser concluída mesmo quando a pesquisa termina sem fontes. O índice é heurístico, sem calibração como probabilidade de autoria. Gênero, idioma, edição e tradução podem influenciar os sinais. [Estudo sobre viés linguístico](https://doi.org/10.1016/j.patter.2023.100779) · [Benchmark RAID](https://aclanthology.org/2024.acl-long.674/)
 
 Em cada afirmação, `fontes` lista as posições, a partir de 1, das fontes retornadas pela Tavily. Uma afirmação sem fonte associada fica inconclusiva.
 

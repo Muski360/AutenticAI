@@ -14,7 +14,7 @@ Verificar informações encontradas na internet pode exigir tempo e consultas a 
 | RF04 | Usar um botão flutuante no Android para iniciar a captura, após as permissões necessárias. |
 | RF05 | Revisar e confirmar o conteúdo antes de enviá-lo para análise, com opção de envio direto de texto ou print escolhido na web e no Android. |
 | RF06 | Analisar afirmações com a Groq e apresentar justificativas com fontes encontradas pela Tavily. |
-| RF07 | Apresentar separadamente eventuais indícios de conteúdo gerado por IA, sem porcentagem ou certeza de autoria. |
+| RF07 | Apresentar indícios de IA separadamente. Na web, incluir conclusão, trechos, explicações, possíveis sinais de escrita humana e pontuação heurística quando houver evidências suficientes. |
 | RF08 | Consultar e excluir as próprias análises no histórico. |
 | RF09 | Informar processamento, falha, falta de evidências e permissões negadas. |
 | RF10 | Comparar os planos e apresentar o plano atual da conta. |
