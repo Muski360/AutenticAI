@@ -4,7 +4,7 @@ O AutenticAI é um projeto acadêmico do SENAI que ajuda a investigar informaç�
 
 O [protótipo visual](prototype/README.md) demonstra os fluxos planejados. A [web](system/web/README.md), a [extensão Chrome](system/extension/README.md) e o [app Android](system/mobile/README.md) usam a mesma [API](system/backend/README.md). O fluxo de análise com Groq e Tavily foi validado na web local com login Google e histórico no Supabase. [Relatório de testes](docs/relatorios_testes/groq_tavily.md)
 
-A [web publicada](https://autenticai-web.muski.workers.dev/) e a [API no Cloudflare](https://autenticai-api.muski.workers.dev/health) usam o Supabase do projeto. A publicação da versão com Groq e Tavily está pendente.
+A [web publicada](https://autenticai-web.muski.workers.dev/) e a [API no Cloudflare](https://autenticai-api.muski.workers.dev/health) usam o Supabase do projeto. A API publicada integra Groq e Tavily e inclui a avaliação de indícios de IA.
 
 ## Como será usado
 
