@@ -41,14 +41,19 @@ export function Verdict({ classification }: { classification: Classification }) 
   return <span className="verdict" data-verdict={classification}><Icon name={icon} /> {label}</span>;
 }
 
-function AiSignals({ assessment, legacy }: { assessment?: AiAssessment | null; legacy?: string | null }) {
+function AiSignals({ assessment, legacy, Heading }: {
+  assessment?: AiAssessment | null;
+  legacy?: string | null;
+  Heading: "h2" | "h3";
+}) {
   if (!assessment && legacy === undefined) return null;
   const score = assessment?.pontuacao;
   const evidence = assessment?.evidencias ?? [];
   const aiCount = evidence.filter(item => item.sinal === "ia").length;
+  const EvidenceHeading = Heading === "h2" ? "h3" : "h4";
   return (
     <section className="ai-note" aria-labelledby="report-ai-heading">
-      <h3 className="report-heading" id="report-ai-heading">Indícios de conteúdo gerado por IA</h3>
+      <Heading className="report-heading" id="report-ai-heading" tabIndex={Heading === "h2" ? -1 : undefined}>Indícios de conteúdo gerado por IA</Heading>
       <div className="ai-overview">
         {score != null && (
           <div className="ai-score">
@@ -71,7 +76,7 @@ function AiSignals({ assessment, legacy }: { assessment?: AiAssessment | null; l
             if (!items.length) return null;
             return (
               <section className="ai-evidence-group" key={signal}>
-                <h4>{signal === "ia" ? "Indícios de geração por IA" : "Traços compatíveis com escrita humana"}</h4>
+                <EvidenceHeading>{signal === "ia" ? "Indícios de geração por IA" : "Traços compatíveis com escrita humana"}</EvidenceHeading>
                 <ul role="list">
                   {items.map(item => (
                     <li key={item.criterio}>
@@ -90,9 +95,22 @@ function AiSignals({ assessment, legacy }: { assessment?: AiAssessment | null; l
   );
 }
 
-export function ReportBody({ report }: { report: ReportData }) {
+export function ReportBody({ report, quickLinks = false, showTranscript = true }: {
+  report: ReportData;
+  quickLinks?: boolean;
+  showTranscript?: boolean;
+}) {
+  const Heading = quickLinks ? "h2" : "h3";
+  const hasSignals = !!report.analise_ia || report.indicios_ia !== undefined;
   return (
     <div className="report">
+      {quickLinks && (
+        <nav className="report-nav" aria-label="Seções do relatório">
+          <a href="#report-claims-heading">Verificação factual</a>
+          {hasSignals && <a href="#report-ai-heading">Indícios de IA</a>}
+          <a href="#report-sources-heading">Fontes</a>
+        </nav>
+      )}
       {report.afirmacoes.length > 0 && (
         <ul className="report-totals" aria-label="Resumo das classificações" role="list">
           {verdictOrder.map(classification => (
@@ -104,7 +122,7 @@ export function ReportBody({ report }: { report: ReportData }) {
           ))}
         </ul>
       )}
-      {report.texto_analisado && (
+      {showTranscript && report.texto_analisado && (
         <details className="report-transcript">
           <summary>Texto analisado</summary>
           <p className="content">{report.texto_analisado}</p>
@@ -113,7 +131,7 @@ export function ReportBody({ report }: { report: ReportData }) {
       {report.limitacao && <p className="report-limit"><strong>Limites da análise</strong>{report.limitacao}</p>}
       <div className="report-layout">
         <section aria-labelledby="report-claims-heading">
-          <h3 className="report-heading" id="report-claims-heading">Afirmações verificadas</h3>
+          <Heading className="report-heading" id="report-claims-heading" tabIndex={quickLinks ? -1 : undefined}>Afirmações verificadas</Heading>
           {report.afirmacoes.length === 0 ? (
             <p className="report-empty">Nenhuma afirmação verificável foi identificada.</p>
           ) : (
@@ -147,7 +165,7 @@ export function ReportBody({ report }: { report: ReportData }) {
           )}
         </section>
         <aside className="report-sources" aria-labelledby="report-sources-heading">
-          <h3 className="report-heading" id="report-sources-heading">Fontes</h3>
+          <Heading className="report-heading" id="report-sources-heading" tabIndex={quickLinks ? -1 : undefined}>Fontes</Heading>
           {report.fontes.length > 0 ? (
             <ol className="sources" role="list">
               {report.fontes.map((source, index) => {
@@ -169,7 +187,7 @@ export function ReportBody({ report }: { report: ReportData }) {
           ) : <p className="report-empty">Nenhuma fonte disponível para este relatório.</p>}
         </aside>
       </div>
-      <AiSignals assessment={report.analise_ia} legacy={report.indicios_ia} />
+      <AiSignals assessment={report.analise_ia} legacy={report.indicios_ia} Heading={Heading} />
     </div>
   );
 }

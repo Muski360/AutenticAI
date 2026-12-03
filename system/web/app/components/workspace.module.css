@@ -235,6 +235,101 @@
   max-width: 64ch;
 }
 
+.analysis {
+  --analysis-gap: clamp(1rem, 2.7vw, 1.65rem);
+  display: grid;
+  gap: var(--analysis-gap);
+}
+
+.analysisHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+}
+
+.analysisHeader h1 {
+  font-size: clamp(2.15rem, 5vw, 4.1rem);
+  text-wrap: balance;
+}
+
+.newAnalysis svg,
+.submitted summary svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--blue);
+}
+
+.submitted {
+  min-width: 0;
+  border-block: 1px solid var(--border);
+  background: var(--paper);
+}
+
+.submitted summary {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .65rem;
+  min-height: 48px;
+  padding: .65rem .9rem;
+  color: var(--navy);
+  font-size: .86rem;
+  font-weight: 650;
+  cursor: pointer;
+  list-style: none;
+}
+
+.submitted summary::-webkit-details-marker { display: none; }
+.submitted summary:hover { background: var(--tint); }
+.submitted[open] summary svg:last-child { transform: rotate(180deg); }
+.submitted[open] summary { border-bottom: 1px solid var(--border); }
+.submittedExcerpt { overflow: hidden; color: var(--muted); font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.submittedImage { padding: 1rem; text-align: center; overflow-wrap: anywhere; }
+.submittedImage p { margin-top: .5rem; color: var(--muted); font-size: .83rem; }
+
+.processing {
+  display: flex;
+  align-items: center;
+  gap: clamp(.8rem, 2vw, 1.25rem);
+  padding: clamp(1rem, 3vw, 1.7rem);
+  border: 1px solid var(--border);
+  border-inline-start: 3px solid var(--blue);
+  background: #eaf3f4;
+}
+
+.processing p + p { margin-top: .2rem; color: var(--muted); font-size: .9rem; }
+.processingMark {
+  position: relative;
+  flex: none;
+  display: grid;
+  width: 2.6rem;
+  aspect-ratio: 1;
+  place-items: center;
+  color: var(--blue);
+}
+
+.processingMark::before {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--blue);
+  border-radius: 50%;
+  content: "";
+}
+
+.processingMark svg { width: 18px; height: 18px; }
+.recovery { display: flex; flex-wrap: wrap; gap: .65rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .analysis, .result, .failed { animation: stage-enter .24s var(--ease) both; }
+  .processingMark::before { animation: processing-spin 1.35s linear infinite; }
+  @keyframes processing-spin { to { transform: rotate(360deg); } }
+  @keyframes stage-enter { from { opacity: .75; transform: translateY(5px); } }
+}
+
 @media (max-width: 480px) {
   .textarea {
     min-height: 8.5rem;

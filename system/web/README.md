@@ -6,6 +6,8 @@ Os relatórios apresentam indícios linguísticos em uma seção própria, com c
 
 A página inicial continua disponível com a sessão ativa. Use `/analise` para enviar conteúdo e `/historico` para consultar análises salvas. Ao acessar qualquer uma dessas páginas sem sessão, entre na conta para continuar.
 
+Depois do envio, a área de análise mantém o conteúdo em uma seção expansível e mostra que a solicitação está em processamento. O resultado ocupa a mesma área, com atalhos para verificação factual, indícios de IA e fontes. Em caso de erro, o conteúdo é preservado para editar ou tentar novamente.
+
 A seção **Planos** da página inicial e a rota `/planos` comparam Gratuito e Plus. O checkout exige login e encaminha visitantes sem sessão para `/planos/entrar`. A ativação via PIX demonstrativo requer `DEMO_CHECKOUT_ENABLED=true` no Worker. O QR Code contém apenas texto ilustrativo e o total a pagar é R$ 0,00. A cota e o acesso aos esforços vêm da API. [Configuração de planos e cotas](../backend/README.md#planos-e-cotas)
 
 Em `system/web/`, execute:
