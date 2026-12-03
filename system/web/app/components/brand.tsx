@@ -17,6 +17,8 @@ const glyphs = {
   mixed: <path d="M4 8h15m-3-3 3 3-3 3M20 16H5m3-3-3 3 3 3"/>,
   question: <><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.4-1.5 2.4"/><circle cx="12" cy="18" r=".7"/></>,
   scan: <path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3m13 5h3a2 2 0 0 0 2-2v-3M3 12h18"/>,
+  effort: <path d="M4 16a8 8 0 1 1 16 0M12 16l4-5M4 19h16"/>,
+  down: <path d="m6 9 6 6 6-6"/>,
   browser: <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-12 0v11"/></>,
   phone: <><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></>,
 } satisfies Record<string, ReactNode>;

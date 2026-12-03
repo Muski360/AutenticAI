@@ -4,6 +4,8 @@ Cliente em Next.js para login com Google ou e-mail e senha, análise de texto ou
 
 A página inicial continua disponível com a sessão ativa. Use `/analise` para enviar conteúdo e `/historico` para consultar análises salvas. Ao acessar qualquer uma dessas páginas sem sessão, entre na conta para continuar.
 
+A seção **Planos** da página inicial e a rota `/planos` comparam Gratuito e Plus. A rota `/planos/checkout` demonstra o PIX e oferece a ativação do Plus em uma conta autenticada quando `DEMO_CHECKOUT_ENABLED=true` no Worker. O QR Code contém apenas texto ilustrativo e o total a pagar é R$ 0,00. A cota e o acesso aos esforços vêm da API. [Configuração de planos e cotas](../backend/README.md#planos-e-cotas)
+
 Em `system/web/`, execute:
 
 ```sh
@@ -22,6 +24,8 @@ Envie um texto curto e abra o relatório pelo histórico para testar Groq, Tavil
 ## Publicação no Cloudflare
 
 A [web publicada](https://autenticai-web.muski.workers.dev/) é servida por Workers Static Assets. A `Site URL` do Supabase aponta para essa origem, e a lista de redirecionamentos inclui `https://autenticai-web.muski.workers.dev/`.
+
+No Windows, o pós-build de `npm run build` corrige os caminhos dos segmentos da exportação estática usados na navegação do Next.js. [Issue do Next.js](https://github.com/vercel/next.js/issues/85374)
 
 Para republicar, instale as dependências em `system/backend/` e `system/web/`. Use os valores públicos do Supabase no arquivo compartilhado ou configure `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` no ambiente de build. Em PowerShell, execute em `system/web/`:
 

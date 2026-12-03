@@ -6,6 +6,8 @@ import { analyze } from './analysis.js';
 const env = {
   SUPABASE_URL: 'https://project.example',
   SUPABASE_PUBLISHABLE_KEY: 'test-key',
+  SUPABASE_SECRET_KEY: 'test-secret-key',
+  QUOTA_IP_SECRET: 'test-ip-secret',
   GROQ_API_KEY: 'test-groq-key',
   TAVILY_API_KEY: 'test-tavily-key',
   ALLOWED_ORIGINS: 'http://localhost:3000',
@@ -13,10 +15,10 @@ const env = {
 const id = 'e55a346a-0500-4f20-8cb1-53d99d81923d';
 const token = { authorization: 'Bearer user-jwt' };
 const googleUser = { id, app_metadata: { provider: 'google', providers: ['google'] } };
-const postText = text => new Request('https://worker.example/analises', {
+const postText = (text, effort) => new Request('https://worker.example/analises', {
   method: 'POST',
   headers: { ...token, 'content-type': 'application/json' },
-  body: JSON.stringify({ texto: text }),
+  body: JSON.stringify({ texto: text, esforco: effort }),
 });
 const transcribedText = 'Uma afirmação extraída.';
 
@@ -107,6 +109,12 @@ test('analisa texto e imagem, vincula fontes verificáveis e salva o relatório'
         ],
       }) } }] });
     }
+    if (pathname === '/rest/v1/rpc/reservar_verificacao') {
+      assert.equal(options.headers.apikey, env.SUPABASE_SECRET_KEY);
+      assert.equal(options.headers.authorization, undefined);
+      assert.equal(JSON.parse(options.body).p_exige_plus, false);
+      return Response.json('ok');
+    }
     assert.equal(options.headers.authorization, token.authorization);
     if (pathname === '/auth/v1/user') return Response.json(googleUser);
     assert.equal(pathname, '/rest/v1/rpc/salvar_analise');
@@ -194,6 +202,7 @@ test('ignora fontes inválidas e dispensa a Groq quando não há evidências', a
 
 test('expõe Retry-After e preserva CORS e no-store em erros da Groq', async t => {
   t.mock.method(globalThis, 'fetch', async url => {
+    if (new URL(url).pathname === '/rest/v1/rpc/reservar_verificacao') return Response.json('ok');
     switch (new URL(url).hostname) {
       case 'project.example': return Response.json(googleUser);
       case 'api.tavily.com': return Response.json({ results: [{ url: 'https://source.test/', content: 'Trecho.' }] });
@@ -210,4 +219,73 @@ test('expõe Retry-After e preserva CORS e no-store em erros da Groq', async t =
   assert.equal(response.headers.get('access-control-allow-origin'), env.ALLOWED_ORIGINS);
   assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.match((await response.json()).erro, /12 segundos/);
+});
+
+test('valida esforço e cotas antes dos provedores e pseudonimiza somente o IP da borda', async t => {
+  let reservation = 'plano';
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    const path = new URL(url).pathname;
+    if (path === '/auth/v1/user') return Response.json(googleUser);
+    assert.equal(path, '/rest/v1/rpc/reservar_verificacao');
+    calls.push(JSON.parse(options.body));
+    return Response.json(reservation);
+  });
+  assert.equal((await worker.fetch(postText('Texto', 'pro'), env)).status, 400);
+  assert.equal(calls.length, 0);
+
+  const request = postText('Texto', 'ultra');
+  request.headers.set('cf-connecting-ip', '192.0.2.1');
+  const denied = await worker.fetch(request, env);
+  assert.equal(denied.status, 403);
+  assert.deepEqual(await denied.json(), { erro: 'Você precisa do plano pago para isso.' });
+  assert.deepEqual(calls[0], {
+    p_usuario: id, p_ip_hash: null, p_exige_plus: true, p_limite_conta: 3, p_limite_ip: 30,
+  });
+
+  for (reservation of ['conta', 'ip']) {
+    const edge = postText('Texto');
+    Object.defineProperty(edge, 'cf', { value: { colo: 'GRU' } });
+    edge.headers.set('cf-connecting-ip', '192.0.2.1');
+    assert.equal((await worker.fetch(edge, env)).status, 429);
+  }
+  assert.match(calls[1].p_ip_hash, /^[0-9a-f]{64}$/);
+  assert.equal(calls[1].p_ip_hash, calls[2].p_ip_hash);
+});
+
+test('consulta as permissões e ativa Plus apenas em modo demonstrativo na própria conta', async t => {
+  let plan;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    const { pathname, searchParams } = new URL(url);
+    if (pathname === '/auth/v1/user') return Response.json(googleUser);
+    assert.equal(pathname, '/rest/v1/planos_conta');
+    if (options.method === 'POST') {
+      assert.deepEqual(JSON.parse(options.body), { usuario_id: id, plano: 'plus' });
+      assert.equal(options.headers.apikey, env.SUPABASE_SECRET_KEY);
+      assert.equal(options.headers.authorization, undefined);
+      assert.equal(options.headers.prefer, 'resolution=merge-duplicates');
+      plan = 'plus';
+      return new Response(null, { status: 201 });
+    }
+    assert.equal(options.headers.authorization, token.authorization);
+    assert.equal(searchParams.get('usuario_id'), `eq.${id}`);
+    return Response.json(plan ? [{ plano: plan }] : []);
+  });
+  const url = 'https://worker.example/conta/plano';
+  const read = () => new Request(url, { headers: token });
+  const activate = headers => new Request(`${url}/plus-demonstrativo`, {
+    method: 'POST', headers, body: JSON.stringify({ usuario_id: 'outra conta' }),
+  });
+  const demo = { ...env, DEMO_CHECKOUT_ENABLED: 'true', GROQ_API_KEY: '', TAVILY_API_KEY: '' };
+  assert.equal((await worker.fetch(activate({}), demo)).status, 401);
+  assert.equal((await worker.fetch(activate(token), env)).status, 403);
+  assert.deepEqual(await (await worker.fetch(read(), env)).json(), {
+    plano: 'gratuito', limite_diario: 3, esforcos: ['leve'], checkout_demonstrativo: false,
+  });
+  const plus = {
+    plano: 'plus', limite_diario: null, esforcos: ['leve', 'medio', 'alto', 'ultra'], checkout_demonstrativo: true,
+  };
+  assert.deepEqual(await (await worker.fetch(activate(token), demo)).json(), plus);
+  assert.deepEqual(await (await worker.fetch(activate(token), demo)).json(), plus);
+  assert.deepEqual(await (await worker.fetch(read(), demo)).json(), plus);
 });

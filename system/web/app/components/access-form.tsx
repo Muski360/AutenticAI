@@ -3,13 +3,13 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { passwordAuth, type PasswordMode } from "../../../password-auth.mjs";
 import { Icon } from "./brand";
-import { oauthDestinationKey, type WorkspacePath } from "./session";
+import { oauthDestinationKey, type AccessPath } from "./session";
 
 export function AccessForm({ auth, callbackError, clearCallbackError, destination }: {
   auth: SupabaseClient["auth"];
   callbackError: string;
   clearCallbackError: () => void;
-  destination?: WorkspacePath;
+  destination?: AccessPath;
 }) {
   const [mode, setMode] = useState<PasswordMode>("login");
   const [email, setEmail] = useState("");

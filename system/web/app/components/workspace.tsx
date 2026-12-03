@@ -1,16 +1,21 @@
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { maxText, requestAnalysis } from "../../../analysis-client.mjs";
 import { Icon } from "./brand";
 import { ReportBody, type ReportData } from "./report";
+import { useSession, type Effort } from "./session";
 import styles from "./workspace.module.css";
 
 type Input = { text: string } | { file: File; url: string };
 const maxImage = 5 * 1024 * 1024;
 const imageTypes = ["image/png", "image/jpeg", "image/webp"];
+const effortLabels: Record<Effort, string> = { leve: "Leve", medio: "Médio", alto: "Alto", ultra: "Ultra" };
 
 export function Workspace({ api, token }: { api: string; token: string }) {
+  const { plan } = useSession();
   const [mode, setMode] = useState<"text" | "image">("text");
+  const [effort, setEffort] = useState<Effort>("leve");
   const [text, setText] = useState("");
   const [file, setFile] = useState<File>();
   const [preview, setPreview] = useState<Input>();
@@ -21,6 +26,7 @@ export function Workspace({ api, token }: { api: string; token: string }) {
   const previewTitle = useRef<HTMLHeadingElement>(null);
   const reviewButton = useRef<HTMLButtonElement>(null);
   const returnToEditor = useRef(false);
+  const canAnalyze = effort === "leve" || plan?.esforcos.includes(effort);
 
   useEffect(() => {
     if (preview) previewTitle.current?.focus();
@@ -37,6 +43,7 @@ export function Workspace({ api, token }: { api: string; token: string }) {
 
   function review(event: FormEvent) {
     event.preventDefault();
+    if (!canAnalyze) return;
     setError("");
     if (mode === "text") {
       const value = text.trim();
@@ -55,17 +62,18 @@ export function Workspace({ api, token }: { api: string; token: string }) {
   }
 
   async function submit() {
-    if (!preview || busy) return;
+    if (!preview || busy || !canAnalyze) return;
     setBusy(true);
     setError("");
     try {
       const options: RequestInit = { method: "POST" };
       if ("text" in preview) {
         options.headers = { "content-type": "application/json" };
-        options.body = JSON.stringify({ texto: preview.text });
+        options.body = JSON.stringify({ texto: preview.text, esforco: effort });
       } else {
         const data = new FormData();
         data.set("imagem", preview.file);
+        data.set("esforco", effort);
         options.body = data;
       }
       setReport(await requestAnalysis<ReportData>(api, token, "/analises", options));
@@ -109,7 +117,7 @@ export function Workspace({ api, token }: { api: string; token: string }) {
                 setPreview(undefined);
                 setError("");
               }}>Voltar e editar</button>
-              <button className="button dark" type="button" disabled={busy} onClick={() => void submit()}>Confirmar envio <Icon name="right" /></button>
+              <button className="button dark" type="button" disabled={busy || !canAnalyze} onClick={() => void submit()}>Confirmar envio <Icon name="right" /></button>
             </div>
           </>
         ) : (
@@ -142,10 +150,29 @@ export function Workspace({ api, token }: { api: string; token: string }) {
                   <label htmlFor="analysis-image">{file ? "Trocar print" : "Escolher arquivo"}</label>
                 </div>
               )}
+              <div className={styles.effortRow}>
+                <label className={styles.effortControl} data-effort={effort}>
+                  <Icon name="effort" />
+                  <span className="sr-only">Nível de esforço</span>
+                  <select value={effort} onChange={event => setEffort(event.target.value as Effort)}>
+                    {Object.entries(effortLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                  <Icon name="down" />
+                </label>
+                <div className={styles.effortMessage} role="status">
+                  {effort !== "leve" && (
+                    <p key={effort}>
+                      {canAnalyze ? "Esforço demonstrativo, leve como padrão" : plan ? (
+                        <>Você precisa do plano pago para isso. <Link href="/planos">Ver planos</Link></>
+                      ) : plan === null ? "Não foi possível consultar seu plano." : "Consultando seu plano…"}
+                    </p>
+                  )}
+                </div>
+              </div>
             </fieldset>
             <div className={styles.editorActions}>
               <p className="guide"><Icon name="shield" /> Você poderá revisar o conteúdo antes de enviar.</p>
-              <button className="button dark" disabled={busy} ref={reviewButton} type="submit">Revisar conteúdo <Icon name="right" /></button>
+              <button className="button dark" disabled={busy || !canAnalyze} ref={reviewButton} type="submit">Revisar conteúdo <Icon name="right" /></button>
             </div>
           </form>
         )}

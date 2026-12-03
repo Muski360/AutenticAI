@@ -35,7 +35,7 @@ export async function readInput(request) {
     const body = await payload.json().catch(() => null);
     const text = typeof body?.texto === 'string' ? body.texto.trim() : '';
     if (!text || text.length > MAX_TEXT) throw new InputError('Envie um texto de 1 a 20.000 caracteres.');
-    return { text };
+    return { text, effort: body.esforco };
   }
   const form = await payload.formData().catch(() => null);
   const image = form?.get('imagem');
@@ -54,5 +54,5 @@ export async function readInput(request) {
   for (let i = 0; i < bytes.length; i += 8192) {
     binary.push(String.fromCharCode(...bytes.subarray(i, i + 8192)));
   }
-  return { inlineData: { mimeType: image.type, data: btoa(binary.join('')) } };
+  return { inlineData: { mimeType: image.type, data: btoa(binary.join('')) }, effort: form.get('esforco') ?? undefined };
 }

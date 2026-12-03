@@ -186,7 +186,9 @@ summary { cursor: pointer; }
   background: #285268; color: #dcf7ff; font-size: .8rem; font-weight: 700;
 }
 .sidebar-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sidebar-account { display: flex; align-items: center; gap: .35rem; }
 .sidebar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .875rem; font-weight: 650; }
+.sidebar-plus { flex: none; color: #bcf1ff; border: 1px solid #a6e9fa80; border-radius: 3px; padding: .12em .35em; font-size: .67rem; font-weight: 750; letter-spacing: .04em; }
 .sidebar-logout {
   width: 44px; min-height: 44px; padding: 0;
   border-color: transparent; color: #a6e9fa; background: transparent;
@@ -309,7 +311,7 @@ details .content { padding: 1rem; border-inline-start: 2px solid var(--border); 
     padding: .25rem var(--gutter) max(.25rem, env(safe-area-inset-bottom));
   }
   .sidebar-brand { display: none; }
-  .sidebar-nav { padding: 0 0 .2rem; border-top: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sidebar-nav { padding: 0 0 .2rem; border-top: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .sidebar-nav a { justify-content: center; gap: .45rem; padding-inline: .4rem; border-inline-start: 0; border-top: 3px solid transparent; }
   .sidebar-nav a[aria-current="page"] { border-top-color: var(--cyan); }
   .sidebar-profile { padding-top: .15rem; }

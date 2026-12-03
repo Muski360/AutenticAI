@@ -85,6 +85,48 @@
   text-align: end;
 }
 
+.effortRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem 1rem;
+  margin-top: .65rem;
+}
+
+.effortControl {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  color: var(--blue);
+}
+
+.effortControl select {
+  appearance: none;
+  min-height: 44px;
+  padding: .35rem 1.95rem;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  color: inherit;
+  background: var(--surface);
+  font: 650 .85rem Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.effortControl select:hover { background: var(--tint); }
+.effortControl select option { color: var(--ink); background: var(--paper); }
+.effortControl[data-effort="ultra"], .effortControl select option[value="ultra"] { color: #68409b; }
+.effortControl[data-effort="ultra"] select { border-color: #a78cbf; background: #f2eaf8; }
+.effortControl svg { position: absolute; width: 16px; height: 16px; left: .62rem; pointer-events: none; }
+.effortControl svg:last-child { left: auto; right: .62rem; width: 13px; }
+.effortMessage { color: var(--muted); font-size: .83rem; }
+.effortMessage a { font-weight: 650; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .effortControl, .effortControl select { transition: color .2s, background-color .2s, border-color .2s; }
+  .effortMessage p { animation: effort-message .2s var(--ease) both; }
+  @keyframes effort-message { from { opacity: 0; transform: translateY(3px); } }
+}
+
 .upload {
   display: grid;
   min-height: 13.8rem;

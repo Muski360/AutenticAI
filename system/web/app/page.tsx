@@ -4,6 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { AccessForm } from "./components/access-form";
 import { Brand, Icon } from "./components/brand";
+import { PlanCards } from "./components/plans";
+import styles from "./components/plans.module.css";
 import { ReportBody, Verdict, type ReportData } from "./components/report";
 import { configured, useSession } from "./components/session";
 
@@ -39,6 +41,7 @@ export default function Home() {
           <nav aria-label="Navegação principal">
             <a href="#metodo">O método</a>
             <a href="#plataformas">Onde usar</a>
+            <Link href="/planos">Planos</Link>
             <a href="#compromisso">Privacidade</a>
           </nav>
         </div>
@@ -106,6 +109,12 @@ export default function Home() {
               <div><dt><Icon name="scan" /> Extensão Chrome</dt><dd>Texto da aba ativa.</dd></div>
               <div><dt><Icon name="phone" /> Android</dt><dd>Texto, print ou captura de tela com autorização.</dd></div>
             </dl>
+          </div>
+        </section>
+        <section className={styles.landing} id="planos" aria-labelledby="plans-title">
+          <div className="frame landing-section">
+            <h2 id="plans-title">Planos</h2>
+            <PlanCards />
           </div>
         </section>
         <section className="frame landing-section commitment" id="compromisso" aria-labelledby="commitment-title">

@@ -15,7 +15,7 @@ function profilePhoto(value: unknown) {
 }
 
 export function WorkspaceShell({ children }: { children: ReactNode }) {
-  const { session, auth, callbackError, clearCallbackError } = useSession();
+  const { session, auth, plan, callbackError, clearCallbackError } = useSession();
   const pathname = usePathname();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -80,6 +80,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         <nav className="sidebar-nav" aria-label="Espaço de análise">
           <Link href="/analise" aria-current={destination === "/analise" ? "page" : undefined}><Icon name="plus" /> Nova análise</Link>
           <Link href="/historico" aria-current={destination === "/historico" ? "page" : undefined}><Icon name="clock" /> Histórico</Link>
+          <Link href="/planos"><Icon name="effort" /> Planos</Link>
         </nav>
         <div className="sidebar-profile">
           <span className="sidebar-avatar" aria-hidden="true">
@@ -89,7 +90,10 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
                 onError={() => setFailedPhoto(photo)} />
             )}
           </span>
-          <span className="sidebar-name" title={name}>{name}</span>
+          <div className="sidebar-account">
+            <span className="sidebar-name" title={name}>{name}</span>
+            {plan?.plano === "plus" && <span className="sidebar-plus">PLUS</span>}
+          </div>
           <button className="sidebar-logout" type="button" aria-label={busy ? "Saindo…" : "Sair da conta"}
             title="Sair da conta" disabled={busy} onClick={signOut}>
             <Icon name="logout" />

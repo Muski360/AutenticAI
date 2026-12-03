@@ -3,18 +3,29 @@
 import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { requestAnalysis } from "../../../analysis-client.mjs";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 export const api = process.env.NEXT_PUBLIC_API_URL;
 export const configured = Boolean(url && key && api);
 export const oauthDestinationKey = "autenticai:oauth-destination";
-export type WorkspacePath = "/analise" | "/historico";
+const accessPaths = ["/analise", "/historico", "/planos/checkout"] as const;
+export type AccessPath = typeof accessPaths[number];
+export type Effort = "leve" | "medio" | "alto" | "ultra";
+type AccountPlan = {
+  plano: "gratuito" | "plus";
+  limite_diario: number | null;
+  esforcos: Effort[];
+  checkout_demonstrativo: boolean;
+};
 let client: SupabaseClient | undefined;
 
 const SessionContext = createContext<{
   session: Session | null | undefined;
   auth: SupabaseClient["auth"] | undefined;
+  plan: AccountPlan | null | undefined;
+  activateDemoPlus: () => Promise<void>;
   callbackError: string;
   clearCallbackError: () => void;
 } | null>(null);
@@ -23,6 +34,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [session, setSession] = useState<Session | null>();
   const [callbackError, setCallbackError] = useState("");
+  const [planState, setPlanState] = useState<{ token: string; value: AccountPlan | null }>();
+  const token = session?.access_token;
+  const plan = planState?.token === token ? planState?.value : undefined;
 
   useEffect(() => {
     if (!url || !key || !api) return;
@@ -41,17 +55,36 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (failed || !current) {
         setCallbackError("Não foi possível concluir o acesso. Tente entrar novamente.");
         window.history.replaceState(null, "", callback.pathname);
-      } else if (destination === "/analise" || destination === "/historico") {
-        router.replace(destination);
+      } else {
+        const path = accessPaths.find(path => path === destination);
+        if (path) router.replace(path);
       }
     });
     return () => subscription.unsubscribe();
   }, [router]);
 
+  useEffect(() => {
+    if (!token || !api) return;
+    let active = true;
+    function store(value: AccountPlan | null) {
+      if (active && token) setPlanState(previous => previous?.token === token ? previous : { token, value });
+    }
+    void requestAnalysis<AccountPlan>(api, token, "/conta/plano").then(store, () => store(null));
+    return () => { active = false; };
+  }, [token]);
+
+  async function activateDemoPlus() {
+    if (!api || !token) throw new Error("Entre com sua conta para continuar.");
+    const value = await requestAnalysis<AccountPlan>(api, token, "/conta/plano/plus-demonstrativo", { method: "POST" });
+    setPlanState({ token, value });
+  }
+
   return (
     <SessionContext value={{
       session,
       auth: session === undefined ? undefined : client?.auth,
+      plan,
+      activateDemoPlus,
       callbackError,
       clearCallbackError: () => setCallbackError(""),
     }}>
