@@ -254,6 +254,27 @@ test('calcula os indícios com trechos reais mesmo quando a pesquisa não encont
   ]);
 });
 
+test('descarta justificativas com citações que não ocorrem no texto original', async t => {
+  const contrast = { ...sampleSignals[0], explicacao: 'A promessa de sucesso não especifica o que aconteceu no “galpão da Vila Nova”.' };
+  let quote;
+  t.mock.method(globalThis, 'fetch', async url => {
+    if (new URL(url).hostname === 'api.tavily.com') return Response.json({ results: [] });
+    return completion(JSON.stringify({ amostra_avaliavel: true, evidencias: [
+      contrast, sampleSignals[1], { ...sampleSignals[2], explicacao: `A anotação responde ao imprevisto do ${quote}.` },
+    ] }));
+  });
+  for (quote of ['"relógio da estação"', "'relógio da estação'", '‘relógio da estação’']) {
+    const invented = (await analyze(env, { text: sample })).analise_ia;
+    assert.equal(invented.pontuacao, null);
+    assert.deepEqual(invented.evidencias, [contrast, sampleSignals[1]]);
+  }
+
+  quote = "'relógio da sala'";
+  const grounded = (await analyze(env, { text: sample })).analise_ia;
+  assert.equal(grounded.pontuacao, 67);
+  assert.equal(grounded.evidencias.length, 3);
+});
+
 test('recusa pontuar amostras sem contexto ou sem evidências em duas famílias', async t => {
   const formOnly = [
     sampleSignals[0],
