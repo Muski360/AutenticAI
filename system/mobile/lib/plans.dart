@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'analysis_api.dart';
 import 'identity.dart';
 
-const _plusPrice = r'R$ 20';
+const plusPrice = r'R$ 20/mês';
 
 class PlansView extends StatefulWidget {
   const PlansView({
@@ -125,7 +125,7 @@ class _PlansViewState extends State<PlansView> {
                   const SizedBox(height: 12),
                   _planCard(
                     title: 'Plus',
-                    price: '$_plusPrice / mês',
+                    price: plusPrice,
                     current: plan?.plus == true,
                     checks: 'Verificações ilimitadas',
                     efforts: 'Leve, Médio, Alto e Ultra',
@@ -219,7 +219,7 @@ class _PlansViewState extends State<PlansView> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('AutenticAI Plus · $_plusPrice / mês'),
+          Text('AutenticAI Plus · $plusPrice'),
           Text(
             r'Total a pagar · R$ 0,00',
             style: TextStyle(fontWeight: FontWeight.w700),
@@ -258,7 +258,7 @@ class _PlansViewState extends State<PlansView> {
               semanticLabel: 'QR Code PIX ilustrativo, sem valor de pagamento',
             ),
             const SizedBox(height: 10),
-            const Text('PIX demonstrativo · $_plusPrice'),
+            const Text('PIX demonstrativo · $plusPrice'),
             const Text('Toque em Continuar para simular a ativação.'),
             const Text(
               'Seu pagamento pode ser processado em até 24h (mensagem simulada).',

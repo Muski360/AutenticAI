@@ -24,7 +24,10 @@ typedef AccountPlan = ({
   int? dailyLimit,
   List<AnalysisEffort> efforts,
   bool demoCheckout,
+  String? activatedOn,
+  String? renewsOn,
 });
+typedef AccountUsage = ({int today, int month, int total});
 
 typedef AnalysisSummary = ({String id, String text});
 typedef AnalysisClaim = ({
@@ -118,6 +121,20 @@ class AnalysisApi {
     ),
   );
 
+  Future<AccountUsage> usage() async {
+    final data = await _send(
+      http.Request('GET', base.resolve('/conta/utilizacao')),
+    );
+    if (data case {
+      'hoje': final int today,
+      'mes': final int month,
+      'total': final int total,
+    }) {
+      return (today: today, month: month, total: total);
+    }
+    throw _invalidResponse;
+  }
+
   Future<List<AnalysisSummary>> history(int offset) async {
     final result = await _send(
       http.Request('GET', base.resolve('/analises?offset=$offset')),
@@ -199,6 +216,8 @@ AccountPlan _readPlan(Object? data) {
           .where((level) => efforts.contains(level.name))
           .toList(),
       demoCheckout: demoCheckout,
+      activatedOn: _optionalText(data['ativado_em']),
+      renewsOn: _optionalText(data['proxima_renovacao']),
     );
   }
   throw _invalidResponse;

@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'entry_screen.dart';
 import 'identity.dart';
+import 'settings.dart';
 import 'workspace.dart';
 
 const _url = String.fromEnvironment('SUPABASE_URL');
@@ -56,6 +57,7 @@ class Account extends StatefulWidget {
 class _AccountState extends State<Account> {
   late Session? _session = widget.auth.currentSession;
   late final StreamSubscription<AuthState> _auth;
+  var _workspace = GlobalKey<WorkspaceState>();
   bool _busy = false;
   String? _error;
 
@@ -66,6 +68,9 @@ class _AccountState extends State<Account> {
       (state) {
         if (!mounted) return;
         setState(() {
+          if (_session?.user.id != state.session?.user.id) {
+            _workspace = GlobalKey<WorkspaceState>();
+          }
           _session = state.session;
           _error = null;
         });
@@ -120,14 +125,27 @@ class _AccountState extends State<Account> {
         actions: [
           if (session != null)
             Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: TextButton(
-                onPressed: _busy ? null : _signOut,
-                style: TextButton.styleFrom(
-                  foregroundColor: paper,
-                  disabledForegroundColor: const Color(0xFFABBCC3),
-                ),
-                child: const Text('Sair'),
+              padding: const EdgeInsets.only(right: 8),
+              child: PopupMenuButton<bool>(
+                enabled: !_busy,
+                tooltip: 'Menu da conta',
+                icon: const Icon(Icons.account_circle_outlined),
+                onSelected: (settings) {
+                  if (settings) {
+                    unawaited(
+                      _workspace.currentState?.openSettings(
+                        widget.auth,
+                        session.user,
+                      ),
+                    );
+                  } else {
+                    unawaited(_signOut());
+                  }
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: true, child: Text('Configurações')),
+                  PopupMenuItem(value: false, child: Text('Sair')),
+                ],
               ),
             ),
         ],
@@ -144,9 +162,12 @@ class _AccountState extends State<Account> {
           else
             Expanded(
               child: Workspace(
-                key: ValueKey(session.user.id),
+                key: _workspace,
                 api: widget.api,
                 accessToken: () => widget.auth.currentSession?.accessToken,
+                confirmBeforeSending:
+                    session.user.userMetadata?[confirmBeforeSendingKey] !=
+                    false,
               ),
             ),
         ],

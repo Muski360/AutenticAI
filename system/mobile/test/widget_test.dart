@@ -14,12 +14,13 @@ final png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aNA8AAAAASUVORK5CYII=',
 );
 
-Widget workspace(http.Client client) => MaterialApp(
+Widget workspace(http.Client client, {bool confirm = true}) => MaterialApp(
   theme: investigationTheme(),
   home: Scaffold(
     body: Workspace(
       api: Uri.parse('https://example.test'),
       accessToken: () => 'test-token',
+      confirmBeforeSending: confirm,
       client: client,
     ),
   ),
@@ -184,6 +185,60 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('Envio direto preserva a confirmação da captura nativa', (
+    tester,
+  ) async {
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    Map<String, Object>? capture = {'image': png};
+    messenger.setMockMethodCallHandler(android, (call) async {
+      if (call.method == 'takeCapture') {
+        final pending = capture;
+        capture = null;
+        return pending;
+      }
+      return call.method == 'pickImage' ? png : null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(android, null));
+    final posts = <http.Request>[];
+    await tester.pumpWidget(
+      workspace(
+        MockClient((request) async {
+          if (request.url.path == '/conta/plano') return planResponse();
+          expect(request.method, 'POST');
+          posts.add(request);
+          return http.Response(
+            '{"id":"teste","afirmacoes":[],"fontes":[]}',
+            201,
+          );
+        }),
+        confirm: false,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Confirmar envio'), findsOneWidget);
+    expect(posts, isEmpty);
+    await tester.tap(find.text('Cancelar prévia'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Um texto.');
+    await tester.tap(find.text('Enviar texto'));
+    await tester.pumpAndSettle();
+    expect(jsonDecode(posts.single.body)['texto'], 'Um texto.');
+    expect(find.text('Confirmar envio'), findsNothing);
+    await tester.tap(find.text('Escolher print'));
+    await tester.pumpAndSettle();
+    expect(posts, hasLength(1));
+    final send = find.text('Enviar print');
+    await tester.ensureVisible(send);
+    await tester.tap(send);
+    await tester.pumpAndSettle();
+    expect(posts, hasLength(2));
+    expect(
+      posts.last.headers['content-type'],
+      startsWith('multipart/form-data'),
+    );
+  });
 
   testWidgets('Bloqueia Ultra no Gratuito e libera após o PIX demonstrativo', (
     tester,

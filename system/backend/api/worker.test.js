@@ -263,9 +263,9 @@ test('consulta as permissões e ativa Plus apenas em modo demonstrativo na próp
       assert.deepEqual(JSON.parse(options.body), { usuario_id: id, plano: 'plus' });
       assert.equal(options.headers.apikey, env.SUPABASE_SECRET_KEY);
       assert.equal(options.headers.authorization, undefined);
-      assert.equal(options.headers.prefer, 'resolution=merge-duplicates');
+      assert.equal(options.headers.prefer, 'resolution=merge-duplicates,return=representation');
       plan = 'plus';
-      return new Response(null, { status: 201 });
+      return Response.json([{ plano: plan, ativado_em: null }], { status: 201 });
     }
     assert.equal(options.headers.authorization, token.authorization);
     assert.equal(searchParams.get('usuario_id'), `eq.${id}`);
@@ -281,11 +281,28 @@ test('consulta as permissões e ativa Plus apenas em modo demonstrativo na próp
   assert.equal((await worker.fetch(activate(token), env)).status, 403);
   assert.deepEqual(await (await worker.fetch(read(), env)).json(), {
     plano: 'gratuito', limite_diario: 3, esforcos: ['leve'], checkout_demonstrativo: false,
+    ativado_em: null, proxima_renovacao: null,
   });
   const plus = {
     plano: 'plus', limite_diario: null, esforcos: ['leve', 'medio', 'alto', 'ultra'], checkout_demonstrativo: true,
+    ativado_em: null, proxima_renovacao: null,
   };
   assert.deepEqual(await (await worker.fetch(activate(token), demo)).json(), plus);
   assert.deepEqual(await (await worker.fetch(activate(token), demo)).json(), plus);
   assert.deepEqual(await (await worker.fetch(read(), demo)).json(), plus);
+});
+
+test('consulta somente a utilização da sessão autenticada', async t => {
+  const totals = { hoje: 2, mes: 7, total: 15 };
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(options.headers.authorization, token.authorization);
+    assert.equal(options.headers.apikey, env.SUPABASE_PUBLISHABLE_KEY);
+    if (url.pathname === '/auth/v1/user') return Response.json(googleUser);
+    assert.equal(url.href, `${env.SUPABASE_URL}/rest/v1/rpc/consultar_utilizacao`);
+    return Response.json(totals);
+  });
+  const url = 'https://worker.example/conta/utilizacao?usuario=outra-conta';
+  assert.equal((await worker.fetch(new Request(url), env)).status, 401);
+  const response = await worker.fetch(new Request(url, { headers: token }), env);
+  assert.deepEqual(await response.json(), totals);
 });

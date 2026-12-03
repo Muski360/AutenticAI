@@ -1,4 +1,5 @@
 import { analyze, ProviderError } from './analysis.js';
+import { billingDates } from './billing.js';
 import { InputError, readInput } from './input.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -46,8 +47,9 @@ export default {
     const item = pathname.match(/^\/analises\/([^/]+)$/);
     const plan = pathname === '/conta/plano';
     const upgrade = pathname === '/conta/plano/plus-demonstrativo';
-    if (pathname !== '/analises' && !item && !plan && !upgrade) return fail('Rota não encontrada.', 404);
-    const methods = item ? ['GET', 'DELETE'] : plan ? ['GET'] : upgrade ? ['POST'] : ['GET', 'POST'];
+    const usage = pathname === '/conta/utilizacao';
+    if (pathname !== '/analises' && !item && !plan && !upgrade && !usage) return fail('Rota não encontrada.', 404);
+    const methods = item ? ['GET', 'DELETE'] : plan || usage ? ['GET'] : upgrade ? ['POST'] : ['GET', 'POST'];
     if (!methods.includes(request.method)) {
       return fail('Método não permitido.', 405, { allow: methods.join(', ') });
     }
@@ -64,11 +66,12 @@ export default {
     }
 
     const demo = env.DEMO_CHECKOUT_ENABLED === 'true';
-    const planResponse = plano => json({
+    const planResponse = (plano, ativadoEm) => json({
       plano,
       limite_diario: plano === 'plus' ? null : DAILY_LIMIT,
       esforcos: plano === 'plus' ? EFFORTS : EFFORTS.slice(0, 1),
       checkout_demonstrativo: demo,
+      ...billingDates(plano === 'plus' ? ativadoEm : null),
     });
     const supabase = (path, options = {}, privileged = false) => fetch(new URL(path, env.SUPABASE_URL), {
       ...options,
@@ -91,11 +94,16 @@ export default {
       }
 
       if (plan) {
-        const params = new URLSearchParams({ select: 'plano', usuario_id: `eq.${userId}` });
+        const params = new URLSearchParams({ select: 'plano,ativado_em', usuario_id: `eq.${userId}` });
         const response = await supabase(`/rest/v1/planos_conta?${params}`);
         if (!response.ok) return fail('Não foi possível consultar o plano.', 502);
         const [row] = await response.json();
-        return planResponse(row?.plano ?? 'gratuito');
+        return planResponse(row?.plano ?? 'gratuito', row?.ativado_em);
+      }
+      if (usage) {
+        const response = await supabase('/rest/v1/rpc/consultar_utilizacao');
+        if (!response.ok) return fail('Não foi possível consultar a utilização.', 502);
+        return json(await response.json());
       }
       if (upgrade && !demo) return fail('O checkout demonstrativo está desativado.', 403);
       if ((upgrade || postingAnalysis) && !env.SUPABASE_SECRET_KEY?.trim()) {
@@ -104,11 +112,13 @@ export default {
       if (upgrade) {
         const response = await supabase('/rest/v1/planos_conta?on_conflict=usuario_id', {
           method: 'POST',
-          headers: { 'content-type': 'application/json', prefer: 'resolution=merge-duplicates' },
+          headers: { 'content-type': 'application/json', prefer: 'resolution=merge-duplicates,return=representation' },
           body: JSON.stringify({ usuario_id: userId, plano: 'plus' }),
         }, true);
         if (!response.ok) return fail('Não foi possível ativar o Plus.', 502);
-        return planResponse('plus');
+        const [row] = await response.json();
+        if (!row) return fail('Não foi possível consultar a ativação do Plus.', 502);
+        return planResponse('plus', row.ativado_em);
       }
 
       if (postingAnalysis) {

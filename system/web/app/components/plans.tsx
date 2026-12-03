@@ -5,7 +5,7 @@ import { Brand, Icon } from "./brand";
 import { useSession } from "./session";
 import styles from "./plans.module.css";
 
-export const plusPrice = "R$ 20";
+export const plusPrice = "R$ 20/mês";
 
 const plans = {
   gratuito: { name: "Gratuito", price: "R$ 0", checks: "3 verificações por dia", efforts: "Esforço Leve" },
@@ -38,7 +38,7 @@ export function PlanCards() {
               <h3 id={`plan-${id}`}>{details.name}</h3>
               {plan?.plano === id && <span className={styles.current}>Plano atual</span>}
             </div>
-            <p className={styles.price}><strong>{details.price}</strong>{id === "plus" && <span>/ mês</span>}</p>
+            <p className={styles.price}><strong>{details.price}</strong></p>
             {plan?.plano !== "plus" && (
               id === "gratuito" ? (
                 <Link className={`button ${styles.planAction}`} href="/analise">

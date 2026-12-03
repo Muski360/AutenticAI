@@ -3,10 +3,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { AccessForm } from "./access-form";
 import { Brand, Icon } from "./brand";
-import { api, configured, useSession } from "./session";
+import { api, configured, profileName, useSession } from "./session";
+import { Settings } from "./settings";
 
 function profilePhoto(value: unknown) {
   if (typeof value !== "string" || !URL.canParse(value)) return;
@@ -21,6 +22,9 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [failedPhoto, setFailedPhoto] = useState("");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const menu = useRef<HTMLDetailsElement>(null);
+  const account = useRef<HTMLElement>(null);
   const destination = pathname === "/historico" ? "/historico" : "/analise";
 
   async function signOut() {
@@ -63,9 +67,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   }
 
   const { email, user_metadata: metadata } = session.user;
-  const name = [metadata.full_name, metadata.name, email].find(
-    (value): value is string => typeof value === "string" && value.trim().length > 0,
-  )?.trim() ?? "Minha conta";
+  const name = profileName(session.user) || email || "Minha conta";
   const initials = name.split(/\s+/).slice(0, 2).map(part => Array.from(part)[0]).join("").toLocaleUpperCase("pt-BR");
   const photo = profilePhoto(metadata.avatar_url) ?? profilePhoto(metadata.picture);
 
@@ -82,28 +84,47 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
           <Link href="/historico" aria-current={destination === "/historico" ? "page" : undefined}><Icon name="clock" /> Histórico</Link>
           <Link href="/planos"><Icon name="effort" /> Planos</Link>
         </nav>
-        <div className="sidebar-profile">
-          <span className="sidebar-avatar" aria-hidden="true">
-            {initials}
-            {photo && photo !== failedPhoto && (
-              <Image src={photo} alt="" width={40} height={40} unoptimized referrerPolicy="no-referrer"
-                onError={() => setFailedPhoto(photo)} />
-            )}
-          </span>
-          <div className="sidebar-account">
-            <span className="sidebar-name" title={name}>{name}</span>
-            {plan?.plano === "plus" && <span className="sidebar-plus">PLUS</span>}
+        <details className="sidebar-profile" ref={menu} onBlur={event => {
+          if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+        }} onKeyDown={event => {
+          if (event.key === "Escape" && event.currentTarget.open) {
+            event.currentTarget.open = false;
+            account.current?.focus();
+          }
+        }}>
+          <summary ref={account} aria-label={`Menu da conta de ${name}`}>
+            <span className="sidebar-avatar" aria-hidden="true">
+              {initials}
+              {photo && photo !== failedPhoto && (
+                <Image src={photo} alt="" width={40} height={40} unoptimized referrerPolicy="no-referrer"
+                  onError={() => setFailedPhoto(photo)} />
+              )}
+            </span>
+            <span className="sidebar-account">
+              <span className="sidebar-name" title={name}>{name}</span>
+              {plan?.plano === "plus" && <span className="sidebar-plus">PLUS</span>}
+            </span>
+            <Icon name="down" />
+          </summary>
+          <div className="sidebar-account-menu">
+            <button type="button" onClick={() => {
+              if (menu.current) menu.current.open = false;
+              setSettingsOpen(true);
+            }}><Icon name="settings" /> Configurações</button>
+            <button type="button" disabled={busy} onClick={signOut}>
+              <Icon name="logout" /> {busy ? "Saindo…" : "Sair da conta"}
+            </button>
           </div>
-          <button className="sidebar-logout" type="button" aria-label={busy ? "Saindo…" : "Sair da conta"}
-            title="Sair da conta" disabled={busy} onClick={signOut}>
-            <Icon name="logout" />
-          </button>
-        </div>
+        </details>
       </aside>
       <main id="main-content" className="app-main" tabIndex={-1}>
         {error && <p className="feedback error" role="alert">{error}</p>}
         {children}
       </main>
+      {settingsOpen && <Settings key={session.user.id} onClose={() => {
+        setSettingsOpen(false);
+        account.current?.focus();
+      }} />}
     </div>
   );
 }

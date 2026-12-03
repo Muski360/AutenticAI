@@ -21,6 +21,8 @@ Inicie a [API local](../backend/README.md) e abra [localhost:3000](http://localh
 
 Envie um texto curto e abra o relatório pelo histórico para testar Groq, Tavily e Supabase. Use `npm run lint` e `npm run build` para validar o projeto.
 
+No espaço autenticado, o menu da conta abre as **Configurações**. A confirmação antes do envio vem habilitada. A preferência e o nome ficam no Supabase Auth. Faturamento e utilização usam os dados da API no horário de Brasília.
+
 ## Publicação no Cloudflare
 
 A [web publicada](https://autenticai-web.muski.workers.dev/) é servida por Workers Static Assets. A `Site URL` do Supabase aponta para essa origem, e a lista de redirecionamentos inclui `https://autenticai-web.muski.workers.dev/`.

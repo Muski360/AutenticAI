@@ -7,13 +7,13 @@ import { ReportBody, type ReportData } from "./report";
 import { useSession, type Effort } from "./session";
 import styles from "./workspace.module.css";
 
-type Input = { text: string } | { file: File; url: string };
+type Input = { text: string } | { file: File; url?: string };
 const maxImage = 5 * 1024 * 1024;
 const imageTypes = ["image/png", "image/jpeg", "image/webp"];
 const effortLabels: Record<Effort, string> = { leve: "Leve", medio: "Médio", alto: "Alto", ultra: "Ultra" };
 
 export function Workspace({ api, token }: { api: string; token: string }) {
-  const { plan } = useSession();
+  const { plan, confirmBeforeSending } = useSession();
   const [mode, setMode] = useState<"text" | "image">("text");
   const [effort, setEffort] = useState<Effort>("leve");
   const [text, setText] = useState("");
@@ -34,7 +34,8 @@ export function Workspace({ api, token }: { api: string; token: string }) {
       returnToEditor.current = false;
       reviewButton.current?.focus();
     }
-    if (preview && "url" in preview) return () => URL.revokeObjectURL(preview.url);
+    const url = preview && "file" in preview ? preview.url : undefined;
+    if (url) return () => URL.revokeObjectURL(url);
   }, [preview]);
 
   useEffect(() => {
@@ -43,36 +44,42 @@ export function Workspace({ api, token }: { api: string; token: string }) {
 
   function review(event: FormEvent) {
     event.preventDefault();
-    if (!canAnalyze) return;
+    if (!canAnalyze || busy) return;
     setError("");
+    let input: Input;
     if (mode === "text") {
       const value = text.trim();
       if (!value || value.length > maxText) {
         setError("Digite um texto de 1 a 20.000 caracteres.");
         return;
       }
-      setPreview({ text: value });
+      input = { text: value };
     } else {
       if (!file || !file.size || file.size > maxImage || !imageTypes.includes(file.type)) {
         setError("Selecione um print PNG, JPEG ou WebP de até 5 MiB.");
         return;
       }
-      setPreview({ file, url: URL.createObjectURL(file) });
+      input = { file };
     }
+    if (!confirmBeforeSending) {
+      void submit(input);
+      return;
+    }
+    setPreview("file" in input ? { ...input, url: URL.createObjectURL(input.file) } : input);
   }
 
-  async function submit() {
-    if (!preview || busy || !canAnalyze) return;
+  async function submit(input: Input) {
+    if (busy || !canAnalyze) return;
     setBusy(true);
     setError("");
     try {
       const options: RequestInit = { method: "POST" };
-      if ("text" in preview) {
+      if ("text" in input) {
         options.headers = { "content-type": "application/json" };
-        options.body = JSON.stringify({ texto: preview.text, esforco: effort });
+        options.body = JSON.stringify({ texto: input.text, esforco: effort });
       } else {
         const data = new FormData();
-        data.set("imagem", preview.file);
+        data.set("imagem", input.file);
         data.set("esforco", effort);
         options.body = data;
       }
@@ -106,7 +113,7 @@ export function Workspace({ api, token }: { api: string; token: string }) {
               <h2 className={styles.previewTitle} ref={previewTitle} tabIndex={-1}>Revise o conteúdo</h2>
               {"text" in preview
                 ? <p className={`content ${styles.previewText}`}>{preview.text}</p>
-                : <div className={styles.previewImage}>
+                : preview.url && <div className={styles.previewImage}>
                     <Image className="preview" src={preview.url} alt="Print selecionado para análise" width={640} height={480} unoptimized />
                   </div>}
               <p className={`guide ${styles.consent}`}><Icon name="lock" /> Ao confirmar, você envia o conteúdo à Groq e à Tavily. O histórico privado guarda o texto e o relatório.</p>
@@ -117,7 +124,7 @@ export function Workspace({ api, token }: { api: string; token: string }) {
                 setPreview(undefined);
                 setError("");
               }}>Voltar e editar</button>
-              <button className="button dark" type="button" disabled={busy || !canAnalyze} onClick={() => void submit()}>Confirmar envio <Icon name="right" /></button>
+              <button className="button dark" type="button" disabled={busy || !canAnalyze} onClick={() => void submit(preview)}>Confirmar envio <Icon name="right" /></button>
             </div>
           </>
         ) : (
@@ -171,8 +178,8 @@ export function Workspace({ api, token }: { api: string; token: string }) {
               </div>
             </fieldset>
             <div className={styles.editorActions}>
-              <p className="guide"><Icon name="shield" /> Você poderá revisar o conteúdo antes de enviar.</p>
-              <button className="button dark" disabled={busy || !canAnalyze} ref={reviewButton} type="submit">Revisar conteúdo <Icon name="right" /></button>
+              <p className="guide"><Icon name="shield" /> {confirmBeforeSending ? "Você poderá revisar o conteúdo antes de enviar." : "O conteúdo será enviado à Groq e à Tavily para análise."}</p>
+              <button className="button dark" disabled={busy || !canAnalyze} ref={reviewButton} type="submit">{confirmBeforeSending ? "Revisar conteúdo" : "Enviar para análise"} <Icon name="right" /></button>
             </div>
           </form>
         )}

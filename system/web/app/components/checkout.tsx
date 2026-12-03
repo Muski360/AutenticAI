@@ -127,7 +127,7 @@ export function Checkout() {
           <aside className={styles.summary} aria-labelledby="summary-title">
             <h2 id="summary-title">Resumo do plano</h2>
             <p className={styles.summaryPlan}>AutenticAI Plus</p>
-            <p className={styles.price}><strong>{plusPrice}</strong><span>/ mês</span></p>
+            <p className={styles.price}><strong>{plusPrice}</strong></p>
             <div><span>Total a pagar</span><strong>R$ 0,00</strong></div>
           </aside>
         </div>

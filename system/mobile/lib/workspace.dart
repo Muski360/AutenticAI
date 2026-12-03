@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'analysis_api.dart';
 import 'identity.dart';
 import 'plans.dart';
 import 'report_view.dart';
+import 'settings.dart';
 
 const android = MethodChannel('autenticai/android');
 
@@ -16,17 +18,19 @@ class Workspace extends StatefulWidget {
     super.key,
     required this.api,
     required this.accessToken,
+    this.confirmBeforeSending = true,
     this.client,
   });
   final Uri api;
   final String? Function() accessToken;
+  final bool confirmBeforeSending;
   final http.Client? client;
 
   @override
-  State<Workspace> createState() => _WorkspaceState();
+  WorkspaceState createState() => WorkspaceState();
 }
 
-class _WorkspaceState extends State<Workspace> {
+class WorkspaceState extends State<Workspace> {
   final _text = TextEditingController();
   final _scroll = ScrollController();
   late final _api = AnalysisApi(
@@ -47,6 +51,7 @@ class _WorkspaceState extends State<Workspace> {
   bool _allowed = false;
   bool _overlay = false;
   AnalysisInput? _preview;
+  AnalysisInput? _pickedImage;
   AnalysisReport? _report;
   List<AnalysisSummary>? _history;
   int _offset = 0;
@@ -156,23 +161,38 @@ class _WorkspaceState extends State<Workspace> {
     }
   }
 
-  void _reviewText() {
+  void _sendText() {
     final value = _text.text.trim();
-    setState(() {
-      _notice = null;
-      if (value.isEmpty || value.length > maxText) {
+    if (value.isEmpty || value.length > maxText) {
+      setState(() {
+        _notice = null;
         _error = 'Digite um texto de 1 a 20.000 caracteres.';
-      } else {
+      });
+      return;
+    }
+    _sendOrReview(AnalysisInput.text(value));
+  }
+
+  void _sendOrReview(AnalysisInput input) {
+    if (widget.confirmBeforeSending) {
+      setState(() {
+        _notice = null;
         _error = null;
-        _preview = AnalysisInput.text(value);
-      }
-    });
+        _preview = input;
+      });
+    } else {
+      unawaited(_submit(input));
+    }
   }
 
   Future<void> _pickImage() => _run('Abrindo seletor…', () async {
     final bytes = await android.invokeMethod<Uint8List>('pickImage');
     if (mounted && bytes != null) {
-      setState(() => _preview = AnalysisInput.image(bytes));
+      final input = AnalysisInput.image(bytes);
+      setState(() {
+        _pickedImage = widget.confirmBeforeSending ? null : input;
+        if (widget.confirmBeforeSending) _preview = input;
+      });
     }
   });
 
@@ -190,11 +210,21 @@ class _WorkspaceState extends State<Workspace> {
         if (!mounted) return;
         setState(() {
           if (identical(_preview, input)) _preview = null;
+          if (identical(_pickedImage, input)) _pickedImage = null;
           if (input.text != null) _text.clear();
           _report = report;
           _history = null;
         });
       });
+
+  Future<void> openSettings(GoTrueClient auth, User user) async {
+    FocusScope.of(context).unfocus();
+    final manage = await showDialog<bool>(
+      context: context,
+      builder: (_) => SettingsDialog(auth: auth, user: user, api: _api),
+    );
+    if (mounted && manage == true) _openPlans();
+  }
 
   Future<void> _loadHistory(int offset) =>
       _run('Carregando histórico…', () async {
@@ -333,6 +363,7 @@ class _WorkspaceState extends State<Workspace> {
   Widget build(BuildContext context) {
     final enabled = _busy == null;
     final preview = _preview;
+    final pickedImage = _pickedImage;
     final report = _report;
     final history = _history;
     final type = Theme.of(context).textTheme;
@@ -443,9 +474,11 @@ class _WorkspaceState extends State<Workspace> {
               else ...[
                 const DisplayTitle('Nova análise'),
                 const SizedBox(height: 8),
-                const Text(
-                  'Digite um texto ou escolha um print para revisar.',
-                  style: TextStyle(color: muted),
+                Text(
+                  widget.confirmBeforeSending
+                      ? 'Digite um texto ou escolha um print para revisar.'
+                      : 'Ao enviar, seu conteúdo será analisado pela Groq e pela Tavily.',
+                  style: const TextStyle(color: muted),
                 ),
                 const SizedBox(height: 18),
                 TextField(
@@ -468,18 +501,52 @@ class _WorkspaceState extends State<Workspace> {
                   overflowAlignment: OverflowBarAlignment.start,
                   children: [
                     FilledButton.icon(
-                      onPressed: enabled && _canAnalyze ? _reviewText : null,
+                      onPressed: enabled && _canAnalyze ? _sendText : null,
                       icon: const Icon(Icons.arrow_forward, size: 17),
                       iconAlignment: IconAlignment.end,
-                      label: const Text('Revisar texto'),
+                      label: Text(
+                        widget.confirmBeforeSending
+                            ? 'Revisar texto'
+                            : 'Enviar texto',
+                      ),
                     ),
                     OutlinedButton.icon(
                       onPressed: enabled && _canAnalyze ? _pickImage : null,
                       icon: const Icon(Icons.image_outlined, size: 18),
-                      label: const Text('Escolher print'),
+                      label: Text(
+                        pickedImage == null ? 'Escolher print' : 'Trocar print',
+                      ),
                     ),
                   ],
                 ),
+                if (pickedImage != null) ...[
+                  const SizedBox(height: 12),
+                  Panel(
+                    child: Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        const Text('Print selecionado'),
+                        FilledButton(
+                          onPressed: enabled && _canAnalyze
+                              ? () => _sendOrReview(pickedImage)
+                              : null,
+                          child: Text(
+                            widget.confirmBeforeSending
+                                ? 'Revisar print'
+                                : 'Enviar print',
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: enabled
+                              ? () => setState(() => _pickedImage = null)
+                              : null,
+                          child: const Text('Remover'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
               if (report != null) ...[
                 const SizedBox(height: 32),

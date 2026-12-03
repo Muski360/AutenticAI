@@ -109,6 +109,8 @@ void main() {
     await tester.enterText(fields.last, password);
     await tap('Entrar com e-mail');
     expect(auth.currentSession?.user.email, email);
+    await tester.tap(find.byTooltip('Menu da conta'));
+    await tester.pumpAndSettle();
     await tap('Sair');
     expect(auth.currentSession, isNull);
 

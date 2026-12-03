@@ -46,8 +46,9 @@ As rotas de análise esperam o token de acesso do Supabase em `Authorization: Be
 | `GET /analises?offset=0` | Lista até 20 entradas do usuário, começando pela mais recente. |
 | `GET /analises/:id` | Consulta o relatório com as afirmações e fontes. |
 | `DELETE /analises/:id` | Exclui um relatório do próprio histórico e retorna `204`. |
-| `GET /conta/plano` | Retorna `plano`, `limite_diario` (`null` no Plus), `esforcos` e `checkout_demonstrativo` para a conta autenticada. |
+| `GET /conta/plano` | Retorna plano, limite diário, esforços, disponibilidade do checkout e datas de ativação e renovação em Brasília. |
 | `POST /conta/plano/plus-demonstrativo` | Ativa o Plus na conta autenticada e retorna suas permissões. Requer `DEMO_CHECKOUT_ENABLED=true` no Worker. |
+| `GET /conta/utilizacao` | Retorna `hoje`, `mes` e `total` das verificações registradas da conta autenticada. |
 
 O texto pode ter até 20.000 caracteres. A imagem deve ser PNG, JPEG ou WebP e ter até 5 MiB. O histórico guarda o texto analisado, as afirmações, os indícios de IA e as fontes. A imagem é processada durante a solicitação.
 
@@ -56,6 +57,8 @@ Em cada afirmação, `fontes` lista as posições, a partir de 1, das fontes ret
 ## Planos e cotas
 
 Contas sem um plano salvo entram no Gratuito. O Gratuito oferece três verificações por dia por conta e tem um limite compartilhado de 30 verificações por IP confiável do Cloudflare. O Worker armazena somente o HMAC desse IP. Quando a borda não fornece IP, vale a cota da conta. O Plus registra o consumo diário com verificações ilimitadas.
+
+A migração de configurações registra novas ativações e agrega a utilização por conta. Os totais começam no primeiro consumo registrado. Assinaturas Plus anteriores à migração mantêm a data de ativação sem registro. Para novas ativações, a renovação segue o dia da ativação ou o último dia de um mês mais curto. [Migração de configurações](supabase/migrations/20261203000100_configuracoes.sql)
 
 A reserva ocorre em uma única transação antes dos provedores. Envios aceitos consomem cota mesmo se o provedor falhar ou se a análise for excluída. A cota reinicia à meia-noite no horário de Brasília. A API retorna `429` quando um limite diário é atingido.
 

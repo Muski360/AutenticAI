@@ -18,13 +18,21 @@ type AccountPlan = {
   limite_diario: number | null;
   esforcos: Effort[];
   checkout_demonstrativo: boolean;
+  ativado_em: string | null;
+  proxima_renovacao: string | null;
 };
 let client: SupabaseClient | undefined;
+
+export function profileName(user: Session["user"]) {
+  return [user.user_metadata.full_name, user.user_metadata.name]
+    .find((value): value is string => typeof value === "string" && value.trim().length > 0)?.trim() ?? "";
+}
 
 const SessionContext = createContext<{
   session: Session | null | undefined;
   auth: SupabaseClient["auth"] | undefined;
   plan: AccountPlan | null | undefined;
+  confirmBeforeSending: boolean;
   activateDemoPlus: () => Promise<void>;
   callbackError: string;
   clearCallbackError: () => void;
@@ -84,6 +92,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       session,
       auth: session === undefined ? undefined : client?.auth,
       plan,
+      confirmBeforeSending: session?.user.user_metadata.confirmar_antes_de_enviar !== false,
       activateDemoPlus,
       callbackError,
       clearCallbackError: () => setCallbackError(""),
