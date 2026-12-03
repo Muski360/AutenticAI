@@ -11,6 +11,8 @@ type Input = { text: string } | { file: File; url?: string };
 const maxImage = 5 * 1024 * 1024;
 const imageTypes = ["image/png", "image/jpeg", "image/webp"];
 const effortLabels: Record<Effort, string> = { leve: "Leve", medio: "Médio", alto: "Alto", ultra: "Ultra" };
+const efforts: Effort[] = ["leve", "medio", "alto", "ultra"];
+const effortIcons = { leve: "effort", medio: "search", alto: "scan", ultra: "spark" } as const;
 
 export function Workspace({ api, token }: { api: string; token: string }) {
   const { plan, confirmBeforeSending } = useSession();
@@ -158,15 +160,25 @@ export function Workspace({ api, token }: { api: string; token: string }) {
                 </div>
               )}
               <div className={styles.effortRow}>
-                <label className={styles.effortControl} data-effort={effort}>
-                  <Icon name="effort" />
-                  <span className="sr-only">Nível de esforço</span>
-                  <select value={effort} onChange={event => setEffort(event.target.value as Effort)}>
-                    {Object.entries(effortLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                  </select>
-                  <Icon name="down" />
-                </label>
-                <div className={styles.effortMessage} role="status">
+                <div className={styles.effortControl} data-effort={effort}>
+                  <div className={styles.effortHeading}>
+                    <span className={styles.effortIcon}><Icon name={effortIcons[effort]} /></span>
+                    <span><span className={styles.effortCaption}>Nível de esforço</span>
+                      <strong>{effortLabels[effort]}</strong>
+                    </span>
+                  </div>
+                  <div className={styles.effortTrack}>
+                    <div className={styles.effortDots} aria-hidden="true">
+                      {efforts.map(level => <span key={level} />)}
+                    </div>
+                    <input type="range" min="0" max="3" step="1" value={efforts.indexOf(effort)}
+                      aria-label="Nível de esforço" aria-valuetext={effortLabels[effort]}
+                      aria-describedby={effort !== "leve" ? "effort-message" : undefined}
+                      onChange={event => setEffort(efforts[Number(event.target.value)])}
+                      style={{ background: `linear-gradient(to right, currentColor ${efforts.indexOf(effort) * 100 / 3}%, var(--border) ${efforts.indexOf(effort) * 100 / 3}%)` }} />
+                  </div>
+                </div>
+                <div className={styles.effortMessage} id="effort-message" role="status">
                   {effort !== "leve" && (
                     <p key={effort}>
                       {canAnalyze ? "Esforço demonstrativo, leve como padrão" : plan ? (
