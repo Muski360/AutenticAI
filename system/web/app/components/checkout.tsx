@@ -3,20 +3,49 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AccessForm } from "./access-form";
 import { Icon } from "./brand";
 import { PlansHeader, plusPrice } from "./plans";
 import { configured, useSession } from "./session";
 import styles from "./plans.module.css";
 
+const checkoutPath = "/planos/checkout";
+
+export function CheckoutLogin() {
+  const { session, auth, callbackError, clearCallbackError } = useSession();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (session) router.replace(checkoutPath);
+  }, [router, session]);
+
+  return (
+    <>
+      <PlansHeader checkout />
+      <main className="workspace-gate">
+        <h1>Entre para continuar ao checkout</h1>
+        {session === null && auth ? (
+          <AccessForm auth={auth} callbackError={callbackError} clearCallbackError={clearCallbackError} destination={checkoutPath} />
+        ) : (
+          <p className="hero-note" role="status">{configured ? "Verificando sua sessão…" : "O acesso ainda não está disponível neste ambiente."}</p>
+        )}
+      </main>
+    </>
+  );
+}
+
 export function Checkout() {
-  const { session, auth, plan, activateDemoPlus, callbackError, clearCallbackError } = useSession();
+  const { session, plan, activateDemoPlus } = useSession();
   const router = useRouter();
   const [pix, setPix] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const canActivate = session && plan?.plano === "gratuito" && plan.checkout_demonstrativo;
+
+  useEffect(() => {
+    if (session === null || !configured) router.replace("/planos/entrar");
+  }, [router, session]);
 
   async function activate() {
     if (!pix || !canActivate || busy) return;
@@ -29,6 +58,21 @@ export function Checkout() {
       setError(failure instanceof Error ? failure.message : "Não foi possível ativar o Plus.");
       setBusy(false);
     }
+  }
+
+  if (!session || !plan) {
+    return (
+      <>
+        <PlansHeader checkout />
+        <main className="workspace-gate">
+          {session && plan === null ? (
+            <p className="hero-note" role="alert">Não foi possível consultar seu plano. Recarregue a página para tentar novamente.</p>
+          ) : (
+            <p className="hero-note" role="status">{session ? "Consultando seu plano…" : "Verificando sua sessão…"}</p>
+          )}
+        </main>
+      </>
+    );
   }
 
   return (
@@ -62,21 +106,11 @@ export function Checkout() {
                       <p>Seu pagamento pode ser processado em até 24h (mensagem simulada).</p>
                     </figcaption>
                   </figure>
-                  {session === null && auth && (
-                    <section className={styles.checkoutAccess} aria-labelledby="checkout-access-title">
-                      <h3 id="checkout-access-title">Entre para continuar</h3>
-                      <AccessForm auth={auth} callbackError={callbackError} clearCallbackError={clearCallbackError} destination="/planos/checkout" />
-                    </section>
-                  )}
-                  {!configured && <p className="hero-note">O acesso ainda não está disponível neste ambiente.</p>}
-                  {configured && session === undefined && <p className="hero-note" role="status">Verificando sua sessão…</p>}
-                  {session && plan === undefined && <p className="hero-note" role="status">Consultando seu plano…</p>}
-                  {session && plan === null && <p className="hero-note" role="alert">Não foi possível consultar seu plano. Recarregue a página para tentar novamente.</p>}
-                  {plan?.plano === "gratuito" && !plan.checkout_demonstrativo && (
+                  {plan.plano === "gratuito" && !plan.checkout_demonstrativo && (
                     <p className="hero-note" role="status">O checkout demonstrativo está desativado neste ambiente.</p>
                   )}
                   {error && <p className="feedback error" role="alert">{error}</p>}
-                  {plan?.plano === "plus" && !busy ? (
+                  {plan.plano === "plus" && !busy ? (
                     <>
                       <p className="hero-note">O Plus já está ativo na sua conta.</p>
                       <Link className={`button dark ${styles.planAction}`} href="/analise">Ir para análise <Icon name="right" /></Link>

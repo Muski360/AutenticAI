@@ -161,6 +161,17 @@ a {
   color: var(--cyan);
 }
 
+.web-upgrade {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: .4em;
+  min-height: 44px;
+  margin-top: 6px;
+  color: var(--sheet);
+  font-size: .875rem;
+}
+
 .opening p {
   max-width: 25ch;
   margin-top: .55rem;

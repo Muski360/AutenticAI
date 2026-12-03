@@ -26,7 +26,7 @@ Antes de enviar, o usuário poderá revisar o conteúdo. A análise mostrará af
 
 ## Níveis de análise
 
-O projeto oferece o nível **Light (Leve)**, com uma busca básica por análise. Os níveis **Médio, Alto e Ultra** são propostas para investigações mais profundas.
+O projeto usa o nível **Light (Leve)**, com uma busca básica por análise. Web e Android oferecem os níveis **Médio, Alto e Ultra** no Plus em modo demonstrativo, usando o mesmo processamento Leve. [Planos e cotas](system/backend/README.md#planos-e-cotas)
 
 ## Documentação
 

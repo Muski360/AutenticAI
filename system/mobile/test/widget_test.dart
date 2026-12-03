@@ -25,6 +25,19 @@ Widget workspace(http.Client client) => MaterialApp(
   ),
 );
 
+http.Response planResponse({bool plus = false, bool demo = true}) =>
+    http.Response(
+      jsonEncode({
+        'plano': plus ? 'plus' : 'gratuito',
+        'limite_diario': plus ? null : 3,
+        'esforcos': plus
+            ? AnalysisEffort.values.map((level) => level.name).toList()
+            : ['leve'],
+        'checkout_demonstrativo': demo,
+      }),
+      200,
+    );
+
 void main() {
   testWidgets('Exibe o nome do AutenticAI ao abrir o app', (tester) async {
     tester.view.devicePixelRatio = 1;
@@ -47,11 +60,13 @@ void main() {
       await tester.pumpWidget(
         workspace(
           MockClient((request) async {
+            if (request.url.path == '/conta/plano') return planResponse();
             calls++;
             expect(request.method, 'POST');
             expect(request.headers['authorization'], 'Bearer test-token');
             expect(jsonDecode(request.body), {
               'texto': 'Brasília é a capital do Brasil.',
+              'esforco': 'leve',
             });
             return http.Response(
               '{"erro":"Cota indisponível."}',
@@ -107,6 +122,7 @@ void main() {
       await tester.pumpWidget(
         workspace(
           MockClient((request) async {
+            if (request.url.path == '/conta/plano') return planResponse();
             posts++;
             expect(request.method, 'POST');
             expect(
@@ -117,6 +133,7 @@ void main() {
               latin1.decode(request.bodyBytes),
               contains('name="imagem"; filename="print.png"'),
             );
+            expect(latin1.decode(request.bodyBytes), contains('leve'));
             return http.Response(
               jsonEncode({
                 'id': 'test',
@@ -167,6 +184,95 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('Bloqueia Ultra no Gratuito e libera após o PIX demonstrativo', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var upgrades = 0;
+    var analyses = 0;
+    await tester.pumpWidget(
+      workspace(
+        MockClient((request) async {
+          expect(request.headers['authorization'], 'Bearer test-token');
+          switch (request.url.path) {
+            case '/conta/plano':
+              return planResponse();
+            case '/conta/plano/plus-demonstrativo':
+              expect(request.method, 'POST');
+              upgrades++;
+              return planResponse(plus: true);
+            case '/analises':
+              expect(jsonDecode(request.body), {
+                'texto': 'Texto de teste.',
+                'esforco': 'ultra',
+              });
+              analyses++;
+              return http.Response(
+                '{"id":"teste","afirmacoes":[],"fontes":[]}',
+                201,
+              );
+            default:
+              fail('Rota inesperada ${request.url.path}');
+          }
+        }),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Future<void> tap(Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    await tap(find.byTooltip('Nível de esforço'));
+    await tap(find.text('Ultra'));
+    expect(find.text('Você precisa do plano pago para isso.'), findsOneWidget);
+    expect(
+      tester
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Revisar texto'),
+          )
+          .onPressed,
+      isNull,
+    );
+    await tap(find.text('Ver planos'));
+    expect(find.text('Plano atual'), findsOneWidget);
+    final upgrade = find.text('Simular upgrade');
+    await tester.scrollUntilVisible(upgrade, 140);
+    await tap(upgrade);
+    expect(find.text('Checkout demonstrativo'), findsOneWidget);
+    expect(find.text('Continuar'), findsNothing);
+    expect(
+      tester
+          .widget<OutlinedButton>(
+            find.widgetWithText(OutlinedButton, 'Cartão de crédito'),
+          )
+          .onPressed,
+      isNull,
+    );
+    await tap(find.text('PIX'));
+    expect(find.byType(Image), findsOneWidget);
+    expect(upgrades, 0);
+    final continueButton = find.text('Continuar');
+    await tester.scrollUntilVisible(continueButton, 140);
+    await tap(continueButton);
+    expect(upgrades, 1);
+    expect(find.text('PLUS'), findsOneWidget);
+    expect(
+      find.text('Esforço demonstrativo, leve como padrão'),
+      findsOneWidget,
+    );
+    await tester.enterText(find.byType(TextField), 'Texto de teste.');
+    await tap(find.text('Revisar texto'));
+    await tap(find.text('Confirmar envio'));
+    expect(analyses, 1);
+    expect(tester.takeException(), isNull);
+  });
 
   test('Recusa print inválido e acima do limite', () {
     expect(() => imageMime(Uint8List(8)), throwsA(isA<ApiError>()));

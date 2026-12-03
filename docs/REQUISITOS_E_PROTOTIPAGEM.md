@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Este documento orienta as telas do projeto acadêmico. Os fluxos são planejados; o [protótipo visual existente](../prototype/README.md) é demonstrativo e não realiza análises reais. Para cores e componentes, consulte a [identidade visual](IDENTIDADE_VISUAL.md).
+Este documento descreve os fluxos dos clientes do projeto acadêmico. O [protótipo visual](../prototype/README.md) é uma demonstração separada e não realiza análises reais. Para cores e componentes, consulte a [identidade visual](IDENTIDADE_VISUAL.md).
 
 ## Fluxo principal
 
@@ -15,23 +15,30 @@ flowchart TD
     C --> F[Revisar prévia]
     D --> F
     E --> F
-    F -->|Confirmar| G[Pesquisar com Tavily e analisar com Groq]
+    F -->|Confirmar| Q[Validar plano e reservar cota]
     F -->|Cancelar| B
+    Q -->|Permitido| G[Pesquisar com Tavily e analisar com Groq]
+    Q -->|Limite atingido| H
     G --> H[Mostrar resultado ou erro]
     H --> I[Consultar ou excluir no histórico]
 ```
 
-A prévia informa que o conteúdo será enviado ao serviço de IA. A análise é iniciada somente após confirmação. No Android, a sobreposição e a captura exigem autorizações distintas; após uma captura, a sessão é encerrada. Detalhes em [Arquitetura](ARQUITETURA.md).
+A prévia informa que o conteúdo será enviado aos provedores. A análise é iniciada somente após confirmação. No Android, a sobreposição e a captura exigem autorizações distintas. A sessão de captura é encerrada após obter a imagem. Detalhes em [Arquitetura](ARQUITETURA.md).
+
+Na web e no Android, o usuário escolhe Leve ou um dos níveis demonstrativos do Plus. Ao escolher um nível superior no Gratuito, a interface oferece acesso aos planos. O processamento permanece Leve em todos os níveis.
+
+Para simular o upgrade, o usuário autenticado abre o checkout na web ou no Android, escolhe PIX e continua. O QR Code é ilustrativo e não há cobrança. A extensão abre o checkout web em outra aba, onde é necessário entrar com a mesma conta. A ativação depende do modo demonstrativo no Worker.
 
 ## Telas principais
 
 | Tela | Conteúdo e ações |
 |---|---|
 | **Acesso** | Entrar com Google ou e-mail e senha, criar conta, confirmar o e-mail com um código e encerrar a sessão. |
-| **Nova análise** | Na web e no Android, digitar texto ou escolher print. No Android, também iniciar captura pelo botão flutuante. Na extensão, ler a aba ativa. |
+| **Nova análise** | Na web e no Android, digitar texto, escolher print e selecionar esforço. No Android, também iniciar captura pelo botão flutuante. Na extensão, ler a aba ativa. |
 | **Prévia** | Mostrar o texto ou a imagem que será enviada, informar o uso de IA e permitir confirmar ou cancelar. |
 | **Resultado** | Mostrar afirmações, classificação, justificativas e fontes disponíveis. Apresentar indícios de IA separadamente, sem percentual ou garantia de autoria. |
 | **Histórico** | Consultar e excluir as próprias análises; mostrar texto, resultado e fontes, sem guardar o print original. |
+| **Planos e checkout** | Comparar Gratuito e Plus, consultar o plano atual e simular a ativação do Plus com PIX ilustrativo quando habilitada. |
 
 ## Estados e falhas
 

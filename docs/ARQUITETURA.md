@@ -4,7 +4,7 @@
 
 O AutenticAI é um projeto acadêmico de análise de informações. A API e a migração do banco estão em `system/backend/`. O projeto remoto do Supabase já tem o esquema inicial do histórico. Os clientes usam Supabase Auth para Google com PKCE ou e-mail e senha. Eles enviam ao Worker apenas o token de acesso da sessão. A extensão usa `activeTab` para ler o texto após solicitação. O Android usa `MediaProjection` para a captura iniciada pelo botão flutuante.
 
-Em desenvolvimento, o Worker e os três clientes usam `system/backend/.env`. As variáveis de `system/backend/.env.local` têm prioridade quando esse arquivo existe. Os clientes recebem apenas os endereços e a chave publicável do Supabase. As chaves da Groq e da Tavily ficam no Worker. [Guia do backend](../system/backend/README.md)
+Em desenvolvimento, o Worker e os três clientes usam `system/backend/.env`. As variáveis de `system/backend/.env.local` têm prioridade quando esse arquivo existe. Os clientes recebem apenas os endereços e a chave publicável do Supabase. As chaves da Groq e da Tavily, a chave de servidor do Supabase e o segredo usado para pseudonimizar IPs ficam no Worker. [Guia do backend](../system/backend/README.md)
 
 | Caminho | Responsabilidade |
 |---|---|
@@ -39,7 +39,7 @@ O cadastro por e-mail envia um código de confirmação pelo Supabase. A pessoa 
 
 1. O usuário entra com Google ou e-mail e senha e seleciona o conteúdo na web, na extensão ou no Android.
 2. O cliente mostra uma prévia e pede confirmação antes do envio. Web e Android aceitam texto digitado ou print escolhido. O Android também aceita um print capturado com autorização, e a extensão extrai texto da página ativa.
-3. O Worker valida a sessão e a entrada. Para um print, a Groq transcreve a imagem com `qwen/qwen3.8-27b`. A Tavily faz uma busca básica com os primeiros 400 caracteres e retorna até cinco fontes. A Groq analisa o texto e os trechos retornados com `openai/gpt-oss-120b`.
+3. O Worker valida a sessão, a entrada e a permissão da conta antes de reservar a verificação. Para um print, a Groq transcreve a imagem com `qwen/qwen3.8-27b`. A Tavily faz uma busca básica com os primeiros 400 caracteres e retorna até cinco fontes. A Groq analisa o texto e os trechos retornados com `openai/gpt-oss-120b`.
 4. O resultado apresenta até cinco afirmações com justificativas e referências aos links da Tavily. Quando faltam evidências, o relatório informa a limitação ou classifica a afirmação como inconclusiva. Se um provedor falhar, a API retorna uma mensagem de erro.
 5. O histórico salva o texto enviado ou extraído da imagem, o resultado e as fontes, vinculados ao usuário. O print original não é armazenado permanentemente. Cada usuário pode consultar e excluir seus próprios registros.
 
@@ -47,7 +47,7 @@ O usuário revisa o conteúdo e confirma o envio. O banco restringe o histórico
 
 Os clientes aguardam até 135 segundos no envio da análise para acomodar a sequência de chamadas de um print. A consulta e a exclusão de histórico têm prazo de 25 segundos.
 
-O modelo de dados do histórico está no [diagrama entidade-relacionamento](DER.md).
+Os modelos do histórico, dos planos e do consumo estão no [diagrama entidade-relacionamento](DER.md).
 
 ## Android: botão flutuante e captura
 
@@ -64,14 +64,11 @@ A captura não fica ativa continuamente. Detalhes e requisitos variam com a vers
 
 A verificação factual e os indícios de conteúdo gerado por IA aparecem em seções separadas. A Groq pode descrever sinais observados. Esses sinais não comprovam autoria e não são apresentados em porcentagem.
 
-| Nível | Situação | Ideia para profundidade, tempo e custo |
-|---|---|---|
-| **Light (Leve)** | Nível da API, com Groq e Tavily | Análise inicial com uma busca de fontes. |
-| **Médio** | Visão futura | Investigação mais ampla que a Light. |
-| **Alto** | Visão futura | Investigação mais aprofundada, com maior tempo e custo. |
-| **Ultra** | Visão futura | Investigação mais extensa, com maior tempo e custo previstos. |
+Web e Android oferecem esforço Leve no Gratuito e seletores demonstrativos Médio, Alto e Ultra no Plus. Todos usam o pipeline Light com a mesma busca e os mesmos modelos. Uma implementação de maior profundidade para os níveis superiores é uma proposta futura.
 
-Os níveis futuros não têm modelos ou recursos contratados e não garantem maior veracidade. Em todos os casos, a conclusão depende das evidências encontradas.
+O Worker valida o plano e reserva a cota em uma transação no Supabase antes de chamar os provedores. O Gratuito permite três verificações por conta a cada dia e tem um limite compartilhado de 30 por IP confiável do Cloudflare, pseudonimizado com HMAC. Na ausência desse IP, aplica-se a cota da conta. O Plus tem verificações ilimitadas. A contagem reinicia à meia-noite em Brasília e permanece após falha do provedor ou exclusão da análise. [Planos e cotas](../system/backend/README.md#planos-e-cotas)
+
+Web e Android oferecem checkout PIX demonstrativo para contas autenticadas. A extensão abre o checkout web em uma nova aba, onde a pessoa deve entrar com a mesma conta. O Worker habilita a ativação pelo modo demonstrativo. O QR Code é ilustrativo e a ativação não envolve cobrança.
 
 ## Referências técnicas
 

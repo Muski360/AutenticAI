@@ -17,6 +17,9 @@ Verificar informações encontradas na internet pode exigir tempo e consultas a 
 | RF07 | Apresentar separadamente eventuais indícios de conteúdo gerado por IA, sem porcentagem ou certeza de autoria. |
 | RF08 | Consultar e excluir as próprias análises no histórico. |
 | RF09 | Informar processamento, falha, falta de evidências e permissões negadas. |
+| RF10 | Comparar os planos e apresentar o plano atual da conta. |
+| RF11 | Selecionar esforço na web e no Android, com acesso aos níveis demonstrativos conforme o plano. |
+| RF12 | Demonstrar a ativação do Plus por PIX para uma conta autenticada quando o modo demonstrativo estiver habilitado. |
 
 Quando possível, classificar afirmações como **sustentadas, contraditas, com evidências mistas ou inconclusivas**. A ausência de fontes não prova que uma afirmação seja falsa. Os indícios de IA também podem estar errados e não determinam a veracidade do conteúdo.
 
@@ -29,6 +32,7 @@ Quando possível, classificar afirmações como **sustentadas, contraditas, com 
 | RNF03 | Salvar texto, resultado e fontes; não guardar o print original permanentemente. |
 | RNF04 | Manter interfaces legíveis, responsivas e acessíveis por teclado ou toque. |
 | RNF05 | Tratar erros de conexão, limites do provedor e indisponibilidade de fontes com mensagens claras. |
+| RNF06 | Validar a cota de forma atômica antes das chamadas aos provedores e manter o consumo independente do histórico. |
 
 ## Tecnologias e entregas
 
@@ -40,7 +44,16 @@ Quando possível, classificar afirmações como **sustentadas, contraditas, com 
 | Dados e login | PostgreSQL e autenticação Google ou e-mail e senha no Supabase |
 | Análise e pesquisa | Groq (`openai/gpt-oss-120b`) e Tavily Search |
 
-A ordem de desenvolvimento será: **estrutura e login → análise web e histórico → extensão Chrome → Android → testes da entrega**. Apenas o nível **Light** será implementado. Médio, Alto e Ultra são possibilidades futuras, sem recursos ou modelos definidos.
+O processamento disponível é o **Light (Leve)**. Na web e no Android, Médio, Alto e Ultra estão disponíveis no Plus como seleções demonstrativas e usam o mesmo processamento Leve. Investigações mais aprofundadas para esses níveis são propostas futuras, sem recursos ou modelos definidos.
+
+| Benefício | Gratuito | Plus |
+|---|---|---|
+| Preço | R$ 0 | R$ 20/mês |
+| Verificações | 3 por dia | Ilimitadas |
+| Verificação de informações e indícios de IA | Sim | Sim |
+| Esforços disponíveis | Leve | Leve, Médio, Alto e Ultra demonstrativos |
+
+O checkout é uma simulação sem cobrança. A extensão abre o checkout web em outra aba. As regras de cota e ativação estão no [guia do backend](../system/backend/README.md#planos-e-cotas).
 
 ## Critérios de conclusão
 

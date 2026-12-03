@@ -76,8 +76,6 @@
 .pix figcaption { flex: 1 1 14rem; min-width: 0; }
 .pix strong { color: var(--navy); }
 .pix p { margin-top: .3rem; color: var(--muted); font-size: .86rem; }
-.checkoutAccess { margin-bottom: 1rem; padding-top: .65rem; }
-.checkoutAccess :global(.access-form) { margin-top: .65rem; }
 .payment :global(.hero-note) { margin-bottom: .75rem; }
 .summary { background: var(--tint); }
 .summaryPlan { margin-top: 1.2rem; font-weight: 650; }

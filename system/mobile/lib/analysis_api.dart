@@ -9,6 +9,23 @@ const maxText = 20000;
 const maxImageBytes = 5 * 1024 * 1024;
 const historyPageSize = 20;
 
+enum AnalysisEffort {
+  leve('Leve'),
+  medio('Médio'),
+  alto('Alto'),
+  ultra('Ultra');
+
+  const AnalysisEffort(this.label);
+  final String label;
+}
+
+typedef AccountPlan = ({
+  bool plus,
+  int? dailyLimit,
+  List<AnalysisEffort> efforts,
+  bool demoCheckout,
+});
+
 typedef AnalysisSummary = ({String id, String text});
 typedef AnalysisClaim = ({
   String text,
@@ -69,7 +86,10 @@ class AnalysisApi {
   final String? Function() token;
   final http.Client _client;
 
-  Future<AnalysisReport> analyze(AnalysisInput input) async {
+  Future<AnalysisReport> analyze(
+    AnalysisInput input, {
+    AnalysisEffort effort = AnalysisEffort.leve,
+  }) async {
     final endpoint = base.resolve('/analises');
     if (input.bytes case final Uint8List bytes) {
       final file = http.MultipartFile.fromBytes(
@@ -78,14 +98,25 @@ class AnalysisApi {
         filename: 'print.${input.mime!.split('/').last}',
         contentType: MediaType.parse(input.mime!),
       );
-      final request = http.MultipartRequest('POST', endpoint)..files.add(file);
+      final request = http.MultipartRequest('POST', endpoint)
+        ..fields['esforco'] = effort.name
+        ..files.add(file);
       return _readReport(await _send(request));
     }
     final request = http.Request('POST', endpoint)
       ..headers['content-type'] = 'application/json; charset=utf-8'
-      ..body = jsonEncode({'texto': input.text});
+      ..body = jsonEncode({'texto': input.text, 'esforco': effort.name});
     return _readReport(await _send(request));
   }
+
+  Future<AccountPlan> plan() async =>
+      _readPlan(await _send(http.Request('GET', base.resolve('/conta/plano'))));
+
+  Future<AccountPlan> activateDemoPlus() async => _readPlan(
+    await _send(
+      http.Request('POST', base.resolve('/conta/plano/plus-demonstrativo')),
+    ),
+  );
 
   Future<List<AnalysisSummary>> history(int offset) async {
     final result = await _send(
@@ -153,6 +184,25 @@ class AnalysisApi {
 }
 
 const _invalidResponse = ApiError('A API retornou uma resposta inválida.');
+
+AccountPlan _readPlan(Object? data) {
+  if (data case {
+    'plano': final String plan,
+    'limite_diario': final int? dailyLimit,
+    'esforcos': final List efforts,
+    'checkout_demonstrativo': final bool demoCheckout,
+  } when plan == 'gratuito' || plan == 'plus') {
+    return (
+      plus: plan == 'plus',
+      dailyLimit: dailyLimit,
+      efforts: AnalysisEffort.values
+          .where((level) => efforts.contains(level.name))
+          .toList(),
+      demoCheckout: demoCheckout,
+    );
+  }
+  throw _invalidResponse;
+}
 
 AnalysisReport _readReport(Object? data) {
   if (data case {

@@ -25,6 +25,7 @@ flutter:
     - assets/brand.webp
     - assets/symbol.webp
     - assets/google-g.png
+    - assets/pix-demonstrativo.png
     - assets/OFL-Inter.txt
   fonts:
     - family: Inter

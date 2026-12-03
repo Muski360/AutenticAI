@@ -2,6 +2,8 @@
 
 Extensão em Manifest V3 para entrar com Google ou e-mail e senha, analisar o texto da aba ativa e consultar o histórico.
 
+No painel autenticado, **Ativar Plus no site** abre o checkout do AutenticAI em uma nova aba. Entre no site com a mesma conta usada na extensão para aplicar o upgrade à conta certa. [Checkout web](../web/README.md)
+
 1. Prepare a [configuração compartilhada](../backend/README.md#configuração). Em `system/extension/`, execute `npm ci` e `npm run build`. Repita o build e recarregue a extensão após mudar o endereço da API.
 2. Em `chrome://extensions`, ative o **Modo do desenvolvedor**, clique em **Carregar sem compactação** e selecione `system/extension/dist/`.
 3. Abra uma página comum da web e entre com Google ou e-mail e senha no painel. Se precisar abrir a caixa de e-mail para ler o código de cadastro, reabra o painel para continuar de onde parou enquanto o Chrome estiver aberto. [Configuração de e-mail](../backend/README.md#login-por-e-mail) · [Testes de login](../../docs/relatorios_testes/login.md)

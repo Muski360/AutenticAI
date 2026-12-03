@@ -47,7 +47,7 @@ export function PlanCards() {
               ) : plan?.checkout_demonstrativo === false ? (
                 <p className={styles.unavailable}>Checkout indisponível neste ambiente</p>
               ) : (
-                <Link className={`button dark ${styles.planAction}`} href="/planos/checkout">
+                <Link className={`button dark ${styles.planAction}`} href={session ? "/planos/checkout" : "/planos/entrar"}>
                   Simular upgrade <Icon name="right" />
                 </Link>
               )

@@ -16,7 +16,7 @@ Já existem agências e ferramentas de checagem, como Aos Fatos, Agência Lupa e
 
 O usuário pode solicitar uma análise de texto ou imagem. A Tavily pesquisa fontes, e a Groq analisa as afirmações com base nos trechos encontrados. O relatório separa a verificação factual dos indícios de conteúdo criado por IA. Indícios não comprovam autoria, e estudos apontam limitações e erros em detectores de texto [4][5].
 
-O projeto acadêmico está em planejamento e não substitui uma checagem profissional. O resultado pode estar errado ou ser inconclusivo. O usuário deve poder consultar as fontes e decidir como interpretar as evidências.
+O projeto acadêmico está em desenvolvimento e oferece análise nos clientes web, extensão e Android. Ele não substitui uma checagem profissional. O resultado pode estar errado ou ser inconclusivo. O usuário pode consultar as fontes e decidir como interpretar as evidências.
 
 **Questão norteadora:** como facilitar a consulta a evidências sobre informações encontradas na internet, preservando a privacidade e deixando claras as limitações da IA?
 

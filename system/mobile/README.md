@@ -20,4 +20,6 @@ Execute os comandos em `system/mobile/`. Use `node flutter.mjs apk` para gerar u
 
 Segure a logo até aparecer a lixeira vermelha. Arraste a logo e solte para posicioná-la. Para remover o botão, solte sobre a lixeira ou toque em **Desativar botão flutuante** no app.
 
+Na área de análise, use **Planos** para consultar seu plano. O Gratuito oferece três verificações por dia com esforço Leve. O Plus libera verificações ilimitadas e os esforços demonstrativos Médio, Alto e Ultra. O upgrade via PIX ilustrativo exige sessão ativa e `DEMO_CHECKOUT_ENABLED=true` no Worker. Depois da ativação, o app volta à análise com a tag **PLUS**. [Configuração de planos e cotas](../backend/README.md#planos-e-cotas)
+
 O Android pede consentimento para cada captura. O app encerra a sessão depois de obter uma imagem, mantém a prévia em memória e informa quando o Android não retorna uma imagem legível. Execute `flutter analyze` e `flutter test` para validar o projeto.

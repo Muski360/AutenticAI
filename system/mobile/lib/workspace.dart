@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import 'analysis_api.dart';
 import 'identity.dart';
+import 'plans.dart';
 import 'report_view.dart';
 
 const android = MethodChannel('autenticai/android');
@@ -33,7 +34,16 @@ class _WorkspaceState extends State<Workspace> {
     widget.accessToken,
     client: widget.client,
   );
-  late final _lifecycle = AppLifecycleListener(onResume: _syncAndroid);
+  late final _lifecycle = AppLifecycleListener(
+    onResume: () {
+      unawaited(_syncAndroid());
+      unawaited(_loadPlan());
+    },
+  );
+  AccountPlan? _plan;
+  bool _planLoading = false;
+  bool _showPlans = false;
+  AnalysisEffort _effort = AnalysisEffort.leve;
   bool _allowed = false;
   bool _overlay = false;
   AnalysisInput? _preview;
@@ -43,6 +53,10 @@ class _WorkspaceState extends State<Workspace> {
   String? _busy;
   String? _error;
   String? _notice;
+
+  bool get _canAnalyze =>
+      _effort == AnalysisEffort.leve ||
+      _plan?.efforts.contains(_effort) == true;
 
   @override
   void initState() {
@@ -55,6 +69,21 @@ class _WorkspaceState extends State<Workspace> {
       }
     });
     unawaited(_syncAndroid());
+    unawaited(_loadPlan());
+  }
+
+  Future<void> _loadPlan() async {
+    if (_planLoading) return;
+    final previous = _plan;
+    setState(() => _planLoading = true);
+    try {
+      final plan = await _api.plan();
+      if (mounted && identical(previous, _plan)) setState(() => _plan = plan);
+    } on Exception {
+      // O envio Leve continua disponível e passa pela validação do Worker.
+    } finally {
+      if (mounted) setState(() => _planLoading = false);
+    }
   }
 
   Future<void> _syncAndroid() async {
@@ -157,7 +186,7 @@ class _WorkspaceState extends State<Workspace> {
 
   Future<void> _submit(AnalysisInput input) =>
       _run('Analisando conteúdo…', () async {
-        final report = await _api.analyze(input);
+        final report = await _api.analyze(input, effort: _effort);
         if (!mounted) return;
         setState(() {
           if (identical(_preview, input)) _preview = null;
@@ -219,6 +248,87 @@ class _WorkspaceState extends State<Workspace> {
     super.dispose();
   }
 
+  void _openPlans() {
+    FocusScope.of(context).unfocus();
+    setState(() => _showPlans = true);
+    if (_plan == null) unawaited(_loadPlan());
+  }
+
+  Widget _effortControl(bool enabled) {
+    const ultra = Color(0xFF68409B);
+    final color = _effort == AnalysisEffort.ultra ? ultra : blue;
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 8,
+      children: [
+        PopupMenuButton<AnalysisEffort>(
+          enabled: enabled,
+          tooltip: 'Nível de esforço',
+          initialValue: _effort,
+          onSelected: (level) => setState(() => _effort = level),
+          itemBuilder: (_) => [
+            for (final level in AnalysisEffort.values)
+              PopupMenuItem(
+                value: level,
+                child: Text(
+                  level.label,
+                  style: TextStyle(
+                    color: level == AnalysisEffort.ultra ? ultra : ink,
+                  ),
+                ),
+              ),
+          ],
+          child: AnimatedContainer(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 180),
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: _effort == AnalysisEffort.ultra
+                  ? const Color(0xFFF2EAF8)
+                  : surface,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: color),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.speed, color: color, size: 18),
+                const SizedBox(width: 6),
+                Text(
+                  _effort.label,
+                  semanticsLabel: 'Nível de esforço. ${_effort.label}',
+                  style: TextStyle(color: color),
+                ),
+                Icon(Icons.expand_more, color: color, size: 18),
+              ],
+            ),
+          ),
+        ),
+        if (_effort != AnalysisEffort.leve)
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              _canAnalyze
+                  ? 'Esforço demonstrativo, leve como padrão'
+                  : _plan != null
+                  ? 'Você precisa do plano pago para isso.'
+                  : _planLoading
+                  ? 'Consultando seu plano…'
+                  : 'Não foi possível consultar seu plano.',
+              style: const TextStyle(color: muted, fontSize: 14),
+            ),
+          ),
+        if (_effort != AnalysisEffort.leve && !_canAnalyze)
+          TextButton(
+            onPressed: enabled ? _openPlans : null,
+            child: const Text('Ver planos'),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final enabled = _busy == null;
@@ -226,6 +336,20 @@ class _WorkspaceState extends State<Workspace> {
     final report = _report;
     final history = _history;
     final type = Theme.of(context).textTheme;
+
+    if (_showPlans) {
+      return PlansView(
+        plan: _plan,
+        loading: _planLoading,
+        onReload: _loadPlan,
+        onClose: () => setState(() => _showPlans = false),
+        activate: _api.activateDemoPlus,
+        onActivated: (plan) => setState(() {
+          _plan = plan;
+          _showPlans = false;
+        }),
+      );
+    }
 
     return SafeArea(
       top: false,
@@ -236,6 +360,19 @@ class _WorkspaceState extends State<Workspace> {
             controller: _scroll,
             padding: const EdgeInsets.fromLTRB(20, 28, 20, 36),
             children: [
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                children: [
+                  TextButton.icon(
+                    onPressed: enabled ? _openPlans : null,
+                    icon: const Icon(Icons.speed, size: 18),
+                    label: const Text('Planos'),
+                  ),
+                  if (_plan?.plus == true)
+                    const Chip(label: Text('PLUS'), backgroundColor: tint),
+                ],
+              ),
               if (_busy case final String progress) ...[
                 FeedbackLine(progress, progress: true),
                 const SizedBox(height: 12),
@@ -281,8 +418,12 @@ class _WorkspaceState extends State<Workspace> {
                         style: TextStyle(color: muted),
                       ),
                       const SizedBox(height: 16),
+                      _effortControl(enabled),
+                      const SizedBox(height: 12),
                       FilledButton.icon(
-                        onPressed: enabled ? () => _submit(preview) : null,
+                        onPressed: enabled && _canAnalyze
+                            ? () => _submit(preview)
+                            : null,
                         icon: const Icon(Icons.arrow_outward, size: 17),
                         iconAlignment: IconAlignment.end,
                         label: const Text('Confirmar envio'),
@@ -319,19 +460,21 @@ class _WorkspaceState extends State<Workspace> {
                   ),
                 ),
                 const SizedBox(height: 4),
+                _effortControl(enabled),
+                const SizedBox(height: 12),
                 OverflowBar(
                   spacing: 8,
                   overflowSpacing: 8,
                   overflowAlignment: OverflowBarAlignment.start,
                   children: [
                     FilledButton.icon(
-                      onPressed: enabled ? _reviewText : null,
+                      onPressed: enabled && _canAnalyze ? _reviewText : null,
                       icon: const Icon(Icons.arrow_forward, size: 17),
                       iconAlignment: IconAlignment.end,
                       label: const Text('Revisar texto'),
                     ),
                     OutlinedButton.icon(
-                      onPressed: enabled ? _pickImage : null,
+                      onPressed: enabled && _canAnalyze ? _pickImage : null,
                       icon: const Icon(Icons.image_outlined, size: 18),
                       label: const Text('Escolher print'),
                     ),
