@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:autenticai/analysis_api.dart';
 import 'package:autenticai/identity.dart';
 import 'package:autenticai/main.dart';
+import 'package:autenticai/report_view.dart';
 import 'package:autenticai/workspace.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -40,6 +41,95 @@ http.Response planResponse({bool plus = false, bool demo = true}) =>
     );
 
 void main() {
+  testWidgets('Mostra indícios estruturados em análise nova e histórico', (
+    tester,
+  ) async {
+    final payload = {
+      'id': 'test',
+      'afirmacoes': [],
+      'fontes': [],
+      'indicios_ia': 'Resumo antigo',
+      'analise_ia': {
+        'pontuacao': 50,
+        'conclusao': 'Conclusão atual',
+        'evidencias': [
+          {
+            'criterio': 'estrutura',
+            'sinal': 'ia',
+            'trecho': 'Trecho A',
+            'explicacao': 'Explicação A',
+          },
+          {
+            'criterio': 'naturalidade',
+            'sinal': 'humano',
+            'trecho': 'Trecho B',
+            'explicacao': 'Explicação B',
+          },
+        ],
+      },
+    };
+    final api = AnalysisApi(
+      Uri.parse('https://example.test'),
+      () => 'token',
+      client: MockClient(
+        (request) async => http.Response(jsonEncode(payload), 200,
+            headers: {'content-type': 'application/json; charset=utf-8'}),
+      ),
+    );
+    addTearDown(api.close);
+    for (final report in [
+      await api.analyze(const AnalysisInput.text('Texto')),
+      await api.detail('test'),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: SingleChildScrollView(child: ReportView(report: report)),
+          ),
+        ),
+      );
+      expect(find.text('Conclusão atual'), findsOneWidget);
+      expect(find.text('Pontuação heurística: 50%'), findsOneWidget);
+      expect(
+        find.text('1 de 2 critérios com evidência apontaram indícios de IA.'),
+        findsOneWidget,
+      );
+      expect(find.text('Estrutura'), findsOneWidget);
+      expect(find.text('“Trecho A”'), findsOneWidget);
+      expect(find.text('Explicação B'), findsOneWidget);
+      expect(find.text('Resumo antigo'), findsNothing);
+    }
+  });
+
+  testWidgets('Mantém resumo antigo e pontuação ausente', (tester) async {
+    final api = AnalysisApi(
+      Uri.parse('https://example.test'),
+      () => 'token',
+      client: MockClient(
+        (request) async => http.Response(
+          jsonEncode({
+            'id': 'old',
+            'afirmacoes': [],
+            'fontes': [],
+            'indicios_ia': 'Resumo antigo',
+          }),
+          200,
+        ),
+      ),
+    );
+    addTearDown(api.close);
+    final report = await api.detail('old');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(child: ReportView(report: report)),
+        ),
+      ),
+    );
+    expect(find.text('Resumo antigo'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+  });
+
   testWidgets('Exibe o nome do AutenticAI ao abrir o app', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(320, 640);

@@ -14,11 +14,22 @@ class ReportView extends StatelessWidget {
     'inconclusiva': 'Inconclusiva',
   };
 
+  static const _criteria = {
+    'padroes': 'Padrões linguísticos',
+    'previsibilidade': 'Previsibilidade',
+    'estrutura': 'Estrutura',
+    'repeticao': 'Repetição',
+    'vocabulario': 'Vocabulário',
+    'naturalidade': 'Naturalidade',
+    'contexto': 'Contextualização',
+  };
+
   @override
   Widget build(BuildContext context) {
     final claims = report.claims;
     final sources = report.sources;
     final type = Theme.of(context).textTheme;
+    final assessment = report.aiAssessment;
     final findings = Panel(
       rule: blue,
       child: Column(
@@ -151,11 +162,58 @@ class ReportView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              Text(report.aiSignals ?? 'O relatório não apontou indícios.'),
-              const Text(
-                'Indícios não confirmam autoria.',
-                style: TextStyle(color: muted),
+              if (assessment?.score case final int score) ...[
+                Text('Pontuação heurística: $score%'),
+                Semantics(
+                  label: 'Pontuação heurística de indícios de IA',
+                  value: '$score%',
+                  child: ExcludeSemantics(
+                    child: LinearProgressIndicator(value: score / 100),
+                  ),
+                ),
+                Text(
+                  '${assessment!.evidence.where((item) => item.signal == 'ia').length} de ${assessment.evidence.length} critérios com evidência apontaram indícios de IA.',
+                ),
+                const SizedBox(height: 8),
+              ],
+              Text(
+                assessment?.conclusion ??
+                    report.aiSignals ??
+                    'Este relatório não registra indícios de IA.',
               ),
+              Text(
+                assessment != null
+                    ? 'Estimativa heurística. Indícios não comprovam autoria.'
+                    : 'Indícios não confirmam autoria.',
+                style: const TextStyle(color: muted),
+              ),
+              if (assessment != null)
+                for (final signal in ['ia', 'humano'])
+                  if (assessment.evidence.any(
+                    (item) => item.signal == signal,
+                  )) ...[
+                    const SizedBox(height: 16),
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        signal == 'ia'
+                            ? 'Indícios de geração por IA'
+                            : 'Traços compatíveis com escrita humana',
+                        style: type.titleMedium,
+                      ),
+                    ),
+                    for (final item in assessment.evidence.where(
+                      (item) => item.signal == signal,
+                    )) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        _criteria[item.criterion] ?? item.criterion,
+                        style: type.titleSmall,
+                      ),
+                      SelectableText('“${item.excerpt}”'),
+                      Text(item.explanation),
+                    ],
+                  ],
             ],
           ),
         ),

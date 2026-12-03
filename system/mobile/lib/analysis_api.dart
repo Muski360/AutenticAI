@@ -37,10 +37,22 @@ typedef AnalysisClaim = ({
   List<int> references,
 });
 typedef AnalysisSource = ({String title, String url});
+typedef AiEvidence = ({
+  String criterion,
+  String signal,
+  String excerpt,
+  String explanation,
+});
+typedef AiAssessment = ({
+  int? score,
+  String conclusion,
+  List<AiEvidence> evidence,
+});
 typedef AnalysisReport = ({
   String id,
   String? text,
   String? aiSignals,
+  AiAssessment? aiAssessment,
   String? limitation,
   List<AnalysisClaim> claims,
   List<AnalysisSource> sources,
@@ -233,6 +245,7 @@ AnalysisReport _readReport(Object? data) {
       id: id,
       text: _optionalText(data['texto_analisado']),
       aiSignals: _optionalText(data['indicios_ia']),
+      aiAssessment: _readAiAssessment(data['analise_ia']),
       limitation: _optionalText(data['limitacao']),
       claims: claims
           .map(
@@ -270,3 +283,37 @@ AnalysisReport _readReport(Object? data) {
 }
 
 String? _optionalText(Object? value) => value is String ? value : null;
+
+AiAssessment? _readAiAssessment(Object? data) {
+  if (data == null) return null;
+  if (data case {
+    'pontuacao': final int? score,
+    'conclusao': final String conclusion,
+    'evidencias': final List evidence,
+  }) {
+    return (
+      score: score,
+      conclusion: conclusion,
+      evidence: evidence
+          .map(
+            (item) => switch (item) {
+              {
+                'criterio': final String criterion,
+                'sinal': final String signal,
+                'trecho': final String excerpt,
+                'explicacao': final String explanation,
+              } =>
+                (
+                  criterion: criterion,
+                  signal: signal,
+                  excerpt: excerpt,
+                  explanation: explanation,
+                ),
+              _ => throw _invalidResponse,
+            },
+          )
+          .toList(),
+    );
+  }
+  throw _invalidResponse;
+}
