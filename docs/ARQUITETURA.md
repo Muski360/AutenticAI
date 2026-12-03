@@ -38,12 +38,12 @@ O cadastro por e-mail envia um código de confirmação pelo Supabase. A pessoa 
 ## Fluxo de análise
 
 1. O usuário entra com Google ou e-mail e senha e seleciona o conteúdo na web, na extensão ou no Android.
-2. O cliente mostra uma prévia e pede confirmação antes do envio. Web e Android aceitam texto digitado ou print escolhido. O Android também aceita um print capturado com autorização, e a extensão extrai texto da página ativa.
+2. Web e Android aceitam texto digitado ou print escolhido. Por padrão, mostram uma prévia e pedem confirmação. A preferência da conta permite envio direto desses conteúdos. O Android também aceita captura autorizada pelo botão flutuante e sempre pede confirmação dessa imagem. A extensão extrai o texto da página ativa e pede confirmação.
 3. O Worker valida a sessão, a entrada e a permissão da conta antes de reservar a verificação. Para um print, a Groq transcreve a imagem com `qwen/qwen3.8-27b`. A Tavily faz uma busca básica com os primeiros 400 caracteres e retorna até cinco fontes. A Groq analisa o texto e os trechos retornados com `openai/gpt-oss-120b`.
 4. O resultado apresenta até cinco afirmações com justificativas e referências aos links da Tavily. Quando faltam evidências, o relatório informa a limitação ou classifica a afirmação como inconclusiva. Se um provedor falhar, a API retorna uma mensagem de erro.
 5. O histórico salva o texto enviado ou extraído da imagem, o resultado e as fontes, vinculados ao usuário. O print original não é armazenado permanentemente. Cada usuário pode consultar e excluir seus próprios registros.
 
-O usuário revisa o conteúdo e confirma o envio. O banco restringe o histórico à conta que criou o relatório. As cotas da Groq e da Tavily limitam a quantidade de análises. Uma busca pelos primeiros 400 caracteres pode deixar afirmações posteriores sem evidências.
+O envio depende de uma ação do usuário. O banco restringe o histórico à conta que criou o relatório. As cotas da Groq e da Tavily limitam a quantidade de análises. Uma busca pelos primeiros 400 caracteres pode deixar afirmações posteriores sem evidências.
 
 Os clientes aguardam até 135 segundos no envio da análise para acomodar a sequência de chamadas de um print. A consulta e a exclusão de histórico têm prazo de 25 segundos.
 
@@ -69,6 +69,14 @@ Web e Android oferecem esforço Leve no Gratuito e seletores demonstrativos Méd
 O Worker valida o plano e reserva a cota em uma transação no Supabase antes de chamar os provedores. O Gratuito permite três verificações por conta a cada dia e tem um limite compartilhado de 30 por IP confiável do Cloudflare, pseudonimizado com HMAC. Na ausência desse IP, aplica-se a cota da conta. O Plus tem verificações ilimitadas. A contagem reinicia à meia-noite em Brasília e permanece após falha do provedor ou exclusão da análise. [Planos e cotas](../system/backend/README.md#planos-e-cotas)
 
 Web e Android oferecem checkout PIX demonstrativo para contas autenticadas. A extensão abre o checkout web em uma nova aba, onde a pessoa deve entrar com a mesma conta. O Worker habilita a ativação pelo modo demonstrativo. O QR Code é ilustrativo e a ativação não envolve cobrança.
+
+## Configurações da conta
+
+Na web e no Android, o menu da conta reúne Geral, Conta, Faturamento e Utilização. O nome e a preferência de confirmação são salvos nos metadados do usuário no Supabase Auth. O e-mail vem da sessão autenticada. As permissões de plano e os totais são consultados no Worker.
+
+O faturamento é demonstrativo. A API calcula a próxima renovação mensal a partir da data de ativação, usando o último dia em meses mais curtos e o horário de Brasília. Ativações anteriores sem data registrada aparecem como **Sem registro**.
+
+A utilização soma as verificações aceitas por conta hoje, no mês e no total. A contagem inclui reservas cujo processamento falhou e independe da exclusão do histórico. Os dados começam no primeiro consumo registrado, e os períodos seguem o horário de Brasília. [Rotas e cotas](../system/backend/README.md#planos-e-cotas)
 
 ## Referências técnicas
 

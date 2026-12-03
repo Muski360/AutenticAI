@@ -12,9 +12,12 @@ flowchart TD
     B -->|Web| C[Digitar texto ou enviar print]
     B -->|Chrome| D[Ler texto da página ativa]
     B -->|Android| E[Digitar texto, escolher print ou autorizar captura pelo botão flutuante]
-    C --> F[Revisar prévia]
+    C --> P{Confirmar antes de enviar?}
     D --> F
-    E --> F
+    E --> P
+    P -->|Sim ou captura Android| F[Revisar prévia]
+    P -->|Desativado, texto ou print escolhido| S[Enviar conteúdo]
+    S --> Q[Validar plano e reservar cota]
     F -->|Confirmar| Q[Validar plano e reservar cota]
     F -->|Cancelar| B
     Q -->|Permitido| G[Pesquisar com Tavily e analisar com Groq]
@@ -23,7 +26,7 @@ flowchart TD
     H --> I[Consultar ou excluir no histórico]
 ```
 
-A prévia informa que o conteúdo será enviado aos provedores. A análise é iniciada somente após confirmação. No Android, a sobreposição e a captura exigem autorizações distintas. A sessão de captura é encerrada após obter a imagem. Detalhes em [Arquitetura](ARQUITETURA.md).
+A confirmação antes do envio vem habilitada na web e no Android. Se a pessoa desativá-la nas configurações, o envio explícito de texto ou print escolhido inicia a análise diretamente. A extensão e as capturas pelo botão flutuante do Android mostram a prévia e exigem confirmação. A interface informa o envio aos provedores. No Android, a sobreposição e a captura exigem autorizações distintas. A sessão de captura é encerrada após obter a imagem. Detalhes em [Arquitetura](ARQUITETURA.md).
 
 Na web e no Android, o usuário escolhe Leve ou um dos níveis demonstrativos do Plus. Ao escolher um nível superior no Gratuito, a interface oferece acesso aos planos. O processamento permanece Leve em todos os níveis.
 
@@ -39,6 +42,7 @@ Para simular o upgrade, o usuário autenticado abre o checkout na web ou no Andr
 | **Resultado** | Mostrar afirmações, classificação, justificativas e fontes disponíveis. Apresentar indícios de IA separadamente, sem percentual ou garantia de autoria. |
 | **Histórico** | Consultar e excluir as próprias análises; mostrar texto, resultado e fontes, sem guardar o print original. |
 | **Planos e checkout** | Comparar Gratuito e Plus, consultar o plano atual e simular a ativação do Plus com PIX ilustrativo quando habilitada. |
+| **Configurações** | Na web e no Android, alterar a confirmação antes do envio e o nome, consultar e-mail e plano, faturamento demonstrativo e utilização. |
 
 ## Estados e falhas
 

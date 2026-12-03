@@ -1,6 +1,6 @@
 # Diagrama entidade-relacionamento — AutenticAI
 
-Este modelo reúne histórico, planos e consumo diário. A tabela de usuários pertence ao Supabase Auth, com acesso por Google ou e-mail e senha. [Migração do histórico](../system/backend/supabase/migrations/20261119000000_historico.sql) · [Migração de planos e cotas](../system/backend/supabase/migrations/20261203000000_planos_e_cotas.sql)
+Este modelo reúne histórico, planos e consumo diário. A tabela de usuários pertence ao Supabase Auth, com acesso por Google ou e-mail e senha. [Migração do histórico](../system/backend/supabase/migrations/20261119000000_historico.sql) · [Migração de planos e cotas](../system/backend/supabase/migrations/20261203000000_planos_e_cotas.sql) · [Migração de configurações](../system/backend/supabase/migrations/20261203000100_configuracoes.sql)
 
 ```mermaid
 erDiagram
@@ -18,6 +18,7 @@ erDiagram
     PLANOS_CONTA {
         uuid usuario_id PK,FK
         text plano
+        timestamptz ativado_em
     }
     CONSUMO_DIARIO {
         uuid usuario_id PK,FK
@@ -69,3 +70,5 @@ As políticas do banco restringem o histórico ao dono. A exclusão de uma anál
 O texto extraído de um print pode ser salvo no histórico; a imagem original não é armazenada permanentemente. Uma análise pode não ter afirmações, fontes ou indícios de IA quando não houver conteúdo ou evidências suficientes.
 
 Uma conta sem registro em `planos_conta` usa o Gratuito. O consumo por conta é registrado por dia. A tabela de IP registra o HMAC do endereço e o total diário compartilhado, sem vínculo direto com uma conta. A exclusão de uma análise não altera o consumo. O Worker reserva a cota em transação antes de chamar os provedores. A leitura do plano usa RLS, e a reserva e a ativação usam credencial de servidor. [Planos e cotas](../system/backend/README.md#planos-e-cotas)
+
+O nome e a preferência de confirmação ficam nos metadados do usuário no Supabase Auth. `ativado_em` registra novas ativações do Plus e pode estar vazio em ativações anteriores. A função de utilização agrega os registros diários da conta autenticada para hoje, mês e total. Os períodos usam o horário de Brasília.
