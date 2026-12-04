@@ -10,7 +10,7 @@
 
 ## Contexto do projeto
 
-O AutenticAI é um projeto acadêmico do SENAI para ajudar pessoas a investigar informações. O usuário solicita a análise, revisa o conteúdo e recebe justificativas e fontes disponíveis. Os indícios de conteúdo gerado por IA são separados da verificação factual, sem percentual ou certeza de autoria.
+O AutenticAI é um projeto acadêmico do SENAI para ajudar pessoas a investigar informações. O usuário solicita a análise, revisa o conteúdo e recebe justificativas e fontes disponíveis. Os indícios de conteúdo gerado por IA são separados da verificação factual. A pontuação, quando disponível, resume os critérios observados e é uma estimativa heurística.
 
 O protótipo em `prototype/` é uma demonstração em HTML, CSS e JavaScript. A pasta `system/backend/` contém a API do Cloudflare Workers, as migrações PostgreSQL e as integrações com Supabase, Groq e Tavily. Os clientes usam Next.js, extensão Chrome e Flutter para Android. A API oferece o nível Light. Médio, Alto e Ultra são conceituais.
 

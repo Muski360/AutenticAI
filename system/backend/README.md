@@ -33,8 +33,6 @@ Para publicar uma nova versão, execute `npm test` e `npm run check` em `system/
 
 Se faltar uma chave de provedor, o pedido de análise retorna `503`.
 
-Publique o Worker com suporte a sessões de e-mail antes de disponibilizar os clientes com esse método de login.
-
 ## Rotas
 
 As rotas de análise esperam o token de acesso do Supabase em `Authorization: Bearer <token>`. O usuário obtém esse token após entrar com Google ou e-mail e senha.

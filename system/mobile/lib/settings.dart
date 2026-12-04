@@ -45,7 +45,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
         .map((name) => name.trim())
         .firstWhere((name) => name.isNotEmpty, orElse: () => ''),
   );
-  late Future<AccountPlan> _plan = widget.api.plan();
+  Future<AccountPlan>? _plan;
   Future<AccountUsage>? _usage;
   late final StreamSubscription<AuthState> _auth;
   _Section _section = _Section.general;
@@ -161,6 +161,9 @@ class _SettingsDialogState extends State<SettingsDialog> {
                                 : (_) {
                                     FocusScope.of(context).unfocus();
                                     setState(() {
+                                      if (section != _Section.general) {
+                                        _plan ??= widget.api.plan();
+                                      }
                                       if (section == _Section.usage) {
                                         _usage ??= widget.api.usage();
                                       }

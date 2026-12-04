@@ -26,12 +26,13 @@ function Usage({ token, limit }: { token: string; limit: number | null | undefin
 
   useEffect(() => {
     if (!api) return;
-    let active = true;
-    void requestAnalysis<Consumption>(api, token, "/conta/utilizacao").then(
-      value => { if (active) setUsage(value); },
-      () => { if (active) setUsage(null); },
+    const controller = new AbortController();
+    const { signal } = controller;
+    void requestAnalysis<Consumption>(api, token, "/conta/utilizacao", { signal }).then(
+      value => { if (!signal.aborted) setUsage(value); },
+      () => { if (!signal.aborted) setUsage(null); },
     );
-    return () => { active = false; };
+    return () => controller.abort();
   }, [token, attempt]);
 
   if (usage === undefined) return <p className="guide" role="status">Consultando sua utilização…</p>;

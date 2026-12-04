@@ -44,7 +44,7 @@ async function handleAuth(message) {
       } else {
         await chrome.storage.session.remove("pendingSignupEmail");
       }
-      if (type === "password") return session?.access_token ?? null;
+      return session?.access_token ?? null;
     } finally {
       signingIn = undefined;
     }
@@ -73,6 +73,7 @@ async function login() {
     if (callback.origin !== expected.origin || callback.pathname !== expected.pathname || !code) throw new Error();
     const exchanged = await supabase.auth.exchangeCodeForSession(code);
     if (exchanged.error || !exchanged.data.session) throw new Error();
+    return exchanged.data.session;
   } catch {
     throw new Error("Não foi possível entrar com Google. Tente novamente.");
   }

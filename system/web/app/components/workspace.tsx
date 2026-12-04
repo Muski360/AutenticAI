@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { maxText, requestAnalysis } from "../../../analysis-client.mjs";
+import { analysisErrorMessage, maxText, requestAnalysis } from "../../../analysis-client.mjs";
 import { Icon } from "./brand";
 import { ReportBody, type ReportData } from "./report";
 import { useSession, type Effort } from "./session";
@@ -30,8 +30,8 @@ export function Workspace({ api, token }: { api: string; token: string }) {
   const reviewButton = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef<"heading" | "button" | null>(null);
   const pending = useRef(false);
-  const submitted = submission?.input;
-  const submittedUrl = submitted && "file" in submitted ? submitted.url : undefined;
+  const displayed = submission?.input ?? preview;
+  const imageUrl = displayed && "file" in displayed ? displayed.url : undefined;
   const phase = submission?.report ? "result" : submission?.error ? "error" : submission ? "pending" : "editor";
   const canAnalyze = effort === "leve" || plan?.esforcos.includes(effort);
 
@@ -47,19 +47,14 @@ export function Workspace({ api, token }: { api: string; token: string }) {
   }, [preview, phase]);
 
   useEffect(() => {
-    const url = preview && "file" in preview ? preview.url : undefined;
-    if (url) return () => URL.revokeObjectURL(url);
-  }, [preview]);
+    if (imageUrl) return () => URL.revokeObjectURL(imageUrl);
+  }, [imageUrl]);
 
   useEffect(() => {
     if (phase === "editor") return;
     stageTitle.current?.focus({ preventScroll: true });
     stageTitle.current?.scrollIntoView({ block: "start", behavior: "instant" });
   }, [phase]);
-
-  useEffect(() => {
-    if (submittedUrl) return () => URL.revokeObjectURL(submittedUrl);
-  }, [submittedUrl]);
 
   function review(event: FormEvent) {
     event.preventDefault();
@@ -90,7 +85,7 @@ export function Workspace({ api, token }: { api: string; token: string }) {
   async function submit(input: Input) {
     if (pending.current || !canAnalyze) return;
     pending.current = true;
-    const sent = "file" in input && input !== submitted
+    const sent = "file" in input && !input.url
       ? { file: input.file, url: URL.createObjectURL(input.file) }
       : input;
     setSubmission({ input: sent });
@@ -112,12 +107,7 @@ export function Workspace({ api, token }: { api: string; token: string }) {
       setText("");
       setFile(undefined);
     } catch (error) {
-      const message = error instanceof Error && error.name === "TimeoutError"
-        ? "A solicitação demorou demais. Tente novamente."
-        : error instanceof TypeError
-          ? "Não foi possível conectar à API. Verifique a conexão e tente novamente."
-          : error instanceof Error ? error.message : "Não foi possível concluir esta ação.";
-      setSubmission({ input: sent, error: message });
+      setSubmission({ input: sent, error: analysisErrorMessage(error) });
     } finally {
       pending.current = false;
     }

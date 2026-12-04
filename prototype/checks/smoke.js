@@ -24,6 +24,12 @@ async page => {
     }
   }
 
+  await page.goto(baseURL + '#app/constructor');
+  assert(await page.getByRole('heading', { name: 'Nova análise', exact: true }).isVisible(), 'Unknown route did not open the default screen');
+  await page.getByRole('tab', { name: 'Imagem', exact: true }).click();
+  await page.locator('#claim-image').setInputFiles({ name: 'example.gif', mimeType: 'image/gif', buffer: Buffer.from('GIF89a') });
+  assert(await page.getByText('Escolha uma imagem PNG, JPG ou WebP de até 8 MB.').isVisible(), 'Unsupported image format was accepted');
+
   await page.goto(baseURL);
   await page.keyboard.press('Tab');
   assert(await page.evaluate(() => document.activeElement?.classList.contains('skip-link')), 'Initial keyboard focus skipped the skip link');

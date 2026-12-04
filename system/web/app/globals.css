@@ -20,7 +20,6 @@
   --cyan: #2dbbef;
   --success: #16704a;
   --danger: #a23535;
-  --warning: #805900;
   --display: Georgia, "Times New Roman", serif;
   --gutter: clamp(1rem, 4.3vw, 4.25rem);
   --ease: cubic-bezier(.22, 1, .36, 1);
@@ -220,7 +219,6 @@ textarea { resize: vertical; min-height: 12rem; border: 1px solid var(--control-
 .feedback { padding: .82rem .95rem; margin-bottom: .9rem; border: 1px solid var(--border); border-inline-start: 3px solid var(--blue); background: #eaf3f4; font-size: .9rem; }
 .workspace-feedback { position: sticky; z-index: 2; top: .5rem; }
 .error { background: #fff2f1; color: #862d2d; border-inline-start-color: var(--danger); }
-.warning { background: #fff8e8; color: var(--warning); border-inline-start-color: var(--warning); }
 .success { background: #edf8f1; color: var(--success); border-inline-start-color: var(--success); }
 .progress::before { content: ""; display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; border: 2px solid #a8c5ec; border-top-color: var(--blue); margin-right: .6rem; animation: spin .95s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -251,7 +249,7 @@ details .content { padding: 1rem; border-inline-start: 2px solid var(--border); 
 .report-claims { display: grid; gap: .85rem; }
 .claim { min-width: 0; border-block: 1px solid var(--border); border-inline-start: 3px solid var(--verdict-ink); background: var(--paper); }
 .claim-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: .8rem; padding: clamp(1rem, 2.5vw, 1.6rem); }
-.claim-header h4 { flex: 1 1 19ch; margin: 0; color: var(--ink); font: 400 clamp(1.38rem, 2.65vw, 2rem) / 1.16 var(--display); letter-spacing: -.02em; }
+.claim-header :is(h3, h4) { flex: 1 1 19ch; margin: 0; color: var(--ink); font: 400 clamp(1.38rem, 2.65vw, 2rem) / 1.16 var(--display); letter-spacing: -.02em; }
 .claim-body { padding: 0 clamp(1rem, 2.5vw, 1.6rem) clamp(1rem, 2.5vw, 1.6rem); }
 .claim-reason { max-width: 70ch; }
 .claim-reason strong, .claim-references > span { display: block; margin-bottom: .24rem; color: var(--muted); font-size: .82rem; font-weight: 700; }

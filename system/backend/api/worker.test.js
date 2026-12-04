@@ -20,6 +20,11 @@ const postText = (text, effort) => new Request('https://worker.example/analises'
   headers: { ...token, 'content-type': 'application/json' },
   body: JSON.stringify({ texto: text, esforco: effort }),
 });
+const postImage = () => {
+  const form = new FormData();
+  form.set('imagem', new File([Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10])], 'print.png', { type: 'image/png' }));
+  return new Request('https://worker.example/analises', { method: 'POST', headers: token, body: form });
+};
 const transcribedText = 'Uma afirmação extraída.';
 const sample = [
   'O piloto começou numa terça (dia 14), com duas equipes no galpão da Vila Nova.',
@@ -94,11 +99,17 @@ test('permite histórico com sessão de e-mail e rejeita sessão anônima', asyn
   assert.equal(fetchMock.mock.callCount(), 3);
 });
 
+test('interrompe o pedido se o Supabase aceitar a sessão sem um ID válido', async t => {
+  const fetchMock = t.mock.method(globalThis, 'fetch', async url => {
+    assert.equal(new URL(url).pathname, '/auth/v1/user');
+    return Response.json({ ...googleUser, id: undefined });
+  });
+  const response = await worker.fetch(postText('Texto enviado.'), env);
+  assert.equal(response.status, 502);
+  assert.equal(fetchMock.mock.callCount(), 1);
+});
+
 test('analisa texto e imagem, vincula fontes verificáveis e salva o relatório', async t => {
-  const expectedParts = [
-    { text: 'Texto enviado.' },
-    { inlineData: { mimeType: 'image/png', data: 'iVBORw0KGgo=' } },
-  ];
   let saved = 0;
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     const { hostname, pathname } = new URL(url);
@@ -111,10 +122,10 @@ test('analisa texto e imagem, vincula fontes verificáveis e salva o relatório'
       assert.equal(options.headers.authorization, `Bearer ${env.GROQ_API_KEY}`);
       const request = JSON.parse(options.body);
       if (saved === 1 && request.model === 'qwen/qwen3.8-27b') {
-        assert.ok(request.messages[1].content[1].image_url.url.endsWith(expectedParts[1].inlineData.data));
+        assert.equal(request.messages[1].content[1].image_url.url, 'data:image/png;base64,iVBORw0KGgo=');
         return Response.json({ choices: [{ finish_reason: 'stop', message: { content: transcribedText } }] });
       }
-      const input = saved ? transcribedText : expectedParts[0].text;
+      const input = saved ? transcribedText : 'Texto enviado.';
       return Response.json({ choices: [{ finish_reason: 'stop', message: { content: JSON.stringify({
         indicios_ia: null, limitacao: null, afirmacoes: [
           { texto: input, classificacao: 'sustentada', justificativa: 'A fonte confirma a afirmação.', fontes: [1] },
@@ -150,11 +161,7 @@ test('analisa texto e imagem, vincula fontes verificáveis e salva o relatório'
   const text = await worker.fetch(postText('Texto enviado.'), env);
   assert.equal(text.status, 201);
   assert.equal((await text.json()).id, id);
-  const form = new FormData();
-  form.set('imagem', new File([Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10])], 'print.png', { type: 'image/png' }));
-  const image = await worker.fetch(new Request('https://worker.example/analises', {
-    method: 'POST', headers: token, body: form,
-  }), env);
+  const image = await worker.fetch(postImage(), env);
   assert.equal(image.status, 201);
   assert.equal(saved, 2);
 });
@@ -211,6 +218,7 @@ test('ignora fontes inválidas e deixa a amostra curta sem pontuação', async t
     assert.equal(new URL(url).hostname, 'api.tavily.com');
     return Response.json({ results: [
       null,
+      { url: 'endereço inválido', content: 'Trecho.' },
       { url: 'https://user:password@source.test/', content: 'Trecho.' },
       { url: 'file:///arquivo.txt', content: 'Trecho.' },
     ] });
@@ -221,6 +229,14 @@ test('ignora fontes inválidas e deixa a amostra curta sem pontuação', async t
   assert.equal(report.analise_ia.pontuacao, null);
   assert.match(report.analise_ia.conclusao, /Inconclusivo/);
   assert.equal(fetchMock.mock.callCount(), 1);
+});
+
+test('distingue pesquisa sem fontes de resposta inválida da Tavily', async t => {
+  t.mock.method(globalThis, 'fetch', async url => {
+    assert.equal(new URL(url).hostname, 'api.tavily.com');
+    return Response.json({});
+  });
+  await assert.rejects(analyze(env, { text: 'Uma afirmação.' }), /A Tavily retornou fontes inválidas/);
 });
 
 test('calcula os indícios com trechos reais mesmo quando a pesquisa não encontra fontes', async t => {
@@ -376,6 +392,10 @@ test('valida esforço e cotas antes dos provedores e pseudonimiza somente o IP d
   }
   assert.match(calls[1].p_ip_hash, /^[0-9a-f]{64}$/);
   assert.equal(calls[1].p_ip_hash, calls[2].p_ip_hash);
+
+  const readImageBytes = t.mock.method(File.prototype, 'arrayBuffer');
+  assert.equal((await worker.fetch(postImage(), env)).status, 429);
+  assert.equal(readImageBytes.mock.callCount(), 0);
 });
 
 test('consulta as permissões e ativa Plus apenas em modo demonstrativo na própria conta', async t => {

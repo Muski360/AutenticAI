@@ -14,7 +14,7 @@ A [web publicada](https://autenticai-web.muski.workers.dev/) e a [API no Cloudfl
 | **Extensão Chrome** | Texto da página ativa, quando o usuário solicitar. |
 | **Android — Flutter** | Texto digitado, print escolhido ou captura iniciada pelo botão flutuante com autorização do Android. |
 
-Antes de enviar, o usuário poderá revisar o conteúdo. A análise mostrará afirmações, justificativas e fontes disponíveis. Na web, o relatório também pode mostrar um **índice heurístico de indícios de IA**, com trechos e explicações. A avaliação de indícios pode ser inconclusiva. [Como o índice é calculado](docs/ARQUITETURA.md#resultado-e-níveis-de-análise)
+Antes de enviar, o usuário pode revisar o conteúdo. A análise mostra afirmações, justificativas e fontes disponíveis. Na web e no Android, o relatório também pode mostrar um **índice heurístico de indícios de IA**, com trechos e explicações. A avaliação de indícios pode ser inconclusiva. [Como o índice é calculado](docs/ARQUITETURA.md#resultado-e-níveis-de-análise)
 
 ## Tecnologias
 

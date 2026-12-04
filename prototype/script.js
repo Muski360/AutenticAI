@@ -13,6 +13,7 @@
   const navButtons = [...document.querySelectorAll('[data-app-nav]')];
   const previewDialog = document.getElementById('preview-dialog');
   const processingMask = document.getElementById('processing-mask');
+  const meter = document.getElementById('scroll-meter-line');
   const toastStack = document.getElementById('toast-stack');
   const claimText = document.getElementById('claim-text');
   const claimURL = document.getElementById('claim-url');
@@ -22,6 +23,7 @@
   const previewImageHolder = document.getElementById('preview-image-holder');
   const contentTabs = [...document.querySelectorAll('[data-content-tab]')];
   const sourceItem = document.querySelector('.source-item');
+  const reportStatus = document.getElementById('report-status');
   let activeContent = 'text';
   let pending = null;
   let imageObjectURL = null;
@@ -64,7 +66,7 @@
   function scrollTop() { window.scrollTo(0, 0); }
 
   function navigate(page, updateURL = true) {
-    if (!viewTitles[page]) page = 'new';
+    if (!Object.hasOwn(viewTitles, page)) page = 'new';
     landing.hidden = true;
     app.hidden = false;
     document.body.classList.add('app-active');
@@ -122,7 +124,6 @@
   });
 
   function updateScrollMeter() {
-    const meter = document.getElementById('scroll-meter-line');
     if (landing.hidden) { meter.style.width = '0%'; return; }
     const range = document.documentElement.scrollHeight - window.innerHeight;
     const percent = range > 0 ? Math.min(100, Math.max(0, (window.scrollY / range) * 100)) : 0;
@@ -194,7 +195,7 @@
     if (imageObjectURL) URL.revokeObjectURL(imageObjectURL);
     imageObjectURL = null;
     if (!file) { document.getElementById('selected-file').textContent = ''; return; }
-    if (!file.type.startsWith('image/') || file.size > 8 * 1024 * 1024) {
+    if (!claimImage.accept.split(',').includes(file.type) || file.size > 8 * 1024 * 1024) {
       claimImage.value = '';
       document.getElementById('selected-file').textContent = '';
       notify('Escolha uma imagem PNG, JPG ou WebP de até 8 MB.');
@@ -236,8 +237,7 @@
       previewImage.removeAttribute('src');
       previewImageHolder.hidden = true;
     }
-    if (typeof previewDialog.showModal === 'function') previewDialog.showModal();
-    else previewDialog.setAttribute('open', '');
+    previewDialog.showModal();
   });
 
   function closePreview() { previewDialog.close(); }
@@ -245,20 +245,18 @@
   document.getElementById('cancel-preview').addEventListener('click', closePreview);
   previewDialog.addEventListener('click', event => { if (event.target === previewDialog) closePreview(); });
 
-  function setReport(report) {
+  function setReport(report, content = 'Conteúdo não analisado') {
     const isExample = Boolean(report);
     const selected = report || {
-      claim: pending ? pending.text : 'Conteúdo não analisado',
+      claim: content,
       status: 'Inconclusivo', statusStyle: 'muted',
       explanation: 'O protótipo não analisou este conteúdo.',
       sourceTitle: ''
     };
     const claimLabel = selected.claim.length > 600 ? selected.claim.slice(0, 600) + '…' : selected.claim;
     document.getElementById('report-claim').textContent = '“' + claimLabel + '”';
-    const statusEl = document.getElementById('report-status');
-    statusEl.className = `semantic-tag semantic-tag--${selected.statusStyle}`;
-    statusEl.innerHTML = '<span aria-hidden="true"></span>';
-    statusEl.append(document.createTextNode(' ' + selected.status));
+    reportStatus.className = `semantic-tag semantic-tag--${selected.statusStyle}`;
+    reportStatus.replaceChildren(reportStatus.firstElementChild, ' ' + selected.status);
     document.getElementById('report-explanation').textContent = selected.explanation;
     sourceItem.hidden = !isExample;
     document.getElementById('source-title').textContent = selected.sourceTitle;
@@ -276,7 +274,7 @@
     }
     window.clearTimeout(processingTimer);
     processingTimer = window.setTimeout(() => {
-      setReport(sample);
+      setReport(sample, content.text);
       processingMask.hidden = true;
       navigate('result');
     }, window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('reduce-motion') ? 150 : 1100);

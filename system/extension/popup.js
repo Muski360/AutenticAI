@@ -56,8 +56,9 @@ async function run(status, action) {
   busy = true;
   $("status").textContent = status;
   $("error").textContent = "";
+  const buttons = document.querySelectorAll("button:enabled");
   $("access-fields").disabled = true;
-  document.querySelectorAll("button").forEach(button => { button.disabled = true; });
+  buttons.forEach(button => { button.disabled = true; });
   try {
     await action();
   } catch (error) {
@@ -68,7 +69,7 @@ async function run(status, action) {
     busy = false;
     $("status").textContent = "";
     $("access-fields").disabled = false;
-    document.querySelectorAll("button").forEach(button => { button.disabled = false; });
+    buttons.forEach(button => { button.disabled = false; });
   }
 }
 

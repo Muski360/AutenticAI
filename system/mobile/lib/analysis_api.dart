@@ -186,6 +186,7 @@ class AnalysisApi {
       throw const ApiError('Entre com sua conta para continuar.');
     }
     request.headers['authorization'] = 'Bearer $accessToken';
+    request.followRedirects = false;
     // A análise de um print pode usar quatro chamadas externas antes de salvar.
     final timeout = Duration(seconds: request.method == 'POST' ? 135 : 25);
     final response = await _client

@@ -73,12 +73,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!token || !api) return;
-    let active = true;
+    const controller = new AbortController();
+    const { signal } = controller;
     function store(value: AccountPlan | null) {
-      if (active && token) setPlanState(previous => previous?.token === token ? previous : { token, value });
+      if (!signal.aborted && token) setPlanState(previous => previous?.token === token ? previous : { token, value });
     }
-    void requestAnalysis<AccountPlan>(api, token, "/conta/plano").then(store, () => store(null));
-    return () => { active = false; };
+    void requestAnalysis<AccountPlan>(api, token, "/conta/plano", { signal }).then(store, () => store(null));
+    return () => controller.abort();
   }, [token]);
 
   async function activateDemoPlus() {

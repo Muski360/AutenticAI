@@ -101,6 +101,7 @@ export function ReportBody({ report, quickLinks = false, showTranscript = true }
   showTranscript?: boolean;
 }) {
   const Heading = quickLinks ? "h2" : "h3";
+  const ClaimHeading = quickLinks ? "h3" : "h4";
   const hasSignals = !!report.analise_ia || report.indicios_ia !== undefined;
   return (
     <div className="report">
@@ -141,7 +142,7 @@ export function ReportBody({ report, quickLinks = false, showTranscript = true }
                 return (
                   <article className="claim" key={index} data-verdict={claim.classificacao}>
                     <header className="claim-header">
-                      <h4>{claim.texto}</h4>
+                      <ClaimHeading>{claim.texto}</ClaimHeading>
                       <Verdict classification={claim.classificacao} />
                     </header>
                     <div className="claim-body">

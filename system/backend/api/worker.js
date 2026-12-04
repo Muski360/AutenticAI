@@ -86,7 +86,10 @@ export default {
       const session = await supabase('/auth/v1/user');
       if ([401, 403].includes(session.status)) return fail('Sessão inválida ou expirada.', 401);
       if (!session.ok) return fail('O Supabase não conseguiu validar a sessão.', 502);
-      const { id: userId, app_metadata, is_anonymous } = await session.json();
+      const { id: userId, app_metadata, is_anonymous } = await session.json() ?? {};
+      if (typeof userId !== 'string' || !UUID.test(userId)) {
+        return fail('O Supabase não conseguiu validar a sessão.', 502);
+      }
       const providers = Array.isArray(app_metadata?.providers) ? app_metadata.providers : [];
       if (is_anonymous || !LOGIN_PROVIDERS.some(provider =>
         provider === app_metadata?.provider || providers.includes(provider))) {

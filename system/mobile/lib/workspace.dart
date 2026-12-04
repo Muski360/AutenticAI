@@ -104,21 +104,20 @@ class WorkspaceState extends State<Workspace> {
       final capture = await android.invokeMapMethod<String, Object>(
         'takeCapture',
       );
-      if (!mounted) return;
+      if (!mounted || capture == null) return;
       setState(() {
-        if (capture?['error'] case final String error) {
+        if (capture['error'] case final String error) {
           _error = error;
-        } else if (capture?['image'] case final Uint8List image) {
+        } else if (capture['image'] case final Uint8List image) {
           _preview = AnalysisInput.image(image);
           _error = null;
           _notice = null;
         }
+        _showPlans = false;
       });
-      if (capture != null) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && _scroll.hasClients) _scroll.jumpTo(0);
-        });
-      }
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _scroll.hasClients) _scroll.jumpTo(0);
+      });
     } on MissingPluginException {
       // O canal está disponível na aplicação Android.
     } on PlatformException catch (error) {
@@ -284,6 +283,15 @@ class WorkspaceState extends State<Workspace> {
     if (_plan == null) unawaited(_loadPlan());
   }
 
+  Future<void> _activatePlus() async {
+    final plan = await _api.activateDemoPlus();
+    if (!mounted) return;
+    setState(() {
+      _plan = plan;
+      _showPlans = false;
+    });
+  }
+
   Widget _effortControl(bool enabled) {
     const ultra = Color(0xFF68409B);
     final color = _effort == AnalysisEffort.ultra ? ultra : blue;
@@ -374,11 +382,7 @@ class WorkspaceState extends State<Workspace> {
         loading: _planLoading,
         onReload: _loadPlan,
         onClose: () => setState(() => _showPlans = false),
-        activate: _api.activateDemoPlus,
-        onActivated: (plan) => setState(() {
-          _plan = plan;
-          _showPlans = false;
-        }),
+        activate: _activatePlus,
       );
     }
 

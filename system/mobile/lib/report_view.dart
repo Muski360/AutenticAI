@@ -106,8 +106,7 @@ class ReportView extends StatelessWidget {
                     link.host.isNotEmpty &&
                     link.userInfo.isEmpty)
               TextButton(
-                onPressed: () =>
-                    launchUrl(link, mode: LaunchMode.externalApplication),
+                onPressed: () => _openSource(context, link),
                 style: TextButton.styleFrom(
                   padding: const EdgeInsets.symmetric(
                     vertical: 8,
@@ -218,6 +217,18 @@ class ReportView extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Future<void> _openSource(BuildContext context, Uri link) async {
+    try {
+      if (await launchUrl(link, mode: LaunchMode.externalApplication)) return;
+    } on Exception {
+      // O Android também pode lançar uma exceção quando não há navegador.
+    }
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Não foi possível abrir a fonte.')),
     );
   }
 }

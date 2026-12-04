@@ -13,15 +13,13 @@ class PlansView extends StatefulWidget {
     required this.onReload,
     required this.onClose,
     required this.activate,
-    required this.onActivated,
   });
 
   final AccountPlan? plan;
   final bool loading;
   final VoidCallback onReload;
   final VoidCallback onClose;
-  final Future<AccountPlan> Function() activate;
-  final ValueChanged<AccountPlan> onActivated;
+  final Future<void> Function() activate;
 
   @override
   State<PlansView> createState() => _PlansViewState();
@@ -56,8 +54,7 @@ class _PlansViewState extends State<PlansView> {
       _error = null;
     });
     try {
-      final plan = await widget.activate();
-      if (mounted) widget.onActivated(plan);
+      await widget.activate();
     } catch (error) {
       if (!mounted) return;
       setState(() {

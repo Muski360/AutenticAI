@@ -49,10 +49,5 @@ export async function readInput(request) {
     'image/webp': matches([82, 73, 70, 70]) && matches([87, 69, 66, 80], 8),
   };
   if (valid[image.type] !== true) throw new InputError('Envie uma imagem PNG, JPEG ou WebP válida.', 415);
-  const bytes = new Uint8Array(await image.arrayBuffer());
-  const binary = [];
-  for (let i = 0; i < bytes.length; i += 8192) {
-    binary.push(String.fromCharCode(...bytes.subarray(i, i + 8192)));
-  }
-  return { inlineData: { mimeType: image.type, data: btoa(binary.join('')) }, effort: form.get('esforco') ?? undefined };
+  return { image, effort: form.get('esforco') ?? undefined };
 }

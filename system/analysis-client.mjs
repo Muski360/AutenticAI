@@ -21,8 +21,10 @@ export async function requestAnalysis(api, token, path, options = {}) {
   headers.set("authorization", `Bearer ${token}`);
   // A análise de um print pode usar quatro chamadas externas antes de salvar.
   const timeout = options.method === "POST" ? 135_000 : 25_000;
+  const deadline = AbortSignal.timeout(timeout);
+  const signal = options.signal ? AbortSignal.any([options.signal, deadline]) : deadline;
   const response = await fetch(new URL(path, api), {
-    ...options, headers, signal: AbortSignal.timeout(timeout),
+    ...options, headers, signal,
   });
   if (response.status === 401) throw new Error("Sua sessão expirou. Saia e entre novamente.");
   if (response.status === 204) return /** @type {T} */ (/** @type {unknown} */ (undefined));
@@ -35,6 +37,17 @@ export async function requestAnalysis(api, token, path, options = {}) {
   }
   if (!body || typeof body !== "object") throw new Error("A API retornou uma resposta inválida.");
   return body;
+}
+
+/** @param {unknown} error */
+export function analysisErrorMessage(error) {
+  if (error instanceof Error && error.name === "TimeoutError") {
+    return "A solicitação demorou demais. Tente novamente.";
+  }
+  if (error instanceof TypeError) {
+    return "Não foi possível conectar à API. Verifique a conexão e tente novamente.";
+  }
+  return error instanceof Error ? error.message : "Não foi possível concluir esta ação.";
 }
 
 /** @param {string} value */

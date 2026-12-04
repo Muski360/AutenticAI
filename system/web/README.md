@@ -23,7 +23,7 @@ No Supabase Auth, habilite o provedor Google e autorize `http://localhost:3000/`
 
 Inicie a [API local](../backend/README.md) e abra [localhost:3000](http://localhost:3000). Entre com um dos métodos disponíveis. Para criar uma conta por e-mail, use **Criar conta** e digite o código recebido na própria página. [Configuração de e-mail](../backend/README.md#login-por-e-mail) · [Testes de login](../../docs/relatorios_testes/login.md)
 
-Envie um texto curto e abra o relatório pelo histórico para testar Groq, Tavily e Supabase. Use `npm run lint` e `npm run build` para validar o projeto.
+Envie um texto com pelo menos 60 palavras para testar a verificação factual e a avaliação de indícios de IA. Abra o relatório pelo histórico para conferir se ele foi salvo. Use `npm run lint` e `npm run build` para validar o projeto.
 
 No espaço autenticado, o menu da conta abre as **Configurações**. A confirmação antes do envio vem habilitada. A preferência e o nome ficam no Supabase Auth. Faturamento e utilização usam os dados da API no horário de Brasília.
 

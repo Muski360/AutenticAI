@@ -70,8 +70,8 @@ h2 { margin: 0; font-size: clamp(38px, 5.6vw, 72px); }
   text-align: left;
   transition: background-color .2s var(--ease), border-color .2s, color .2s;
 }
-.button--dark, .button--blue { color: white; background: var(--ink); }
-.button--dark:hover, .button--blue:hover { background: var(--accent); }
+.button--dark { color: white; background: var(--ink); }
+.button--dark:hover { background: var(--accent); }
 .button--outline { border-color: var(--accent); color: var(--accent); }
 .button--outline:hover { background: var(--surface); }
 .button--small { min-height: 44px; font-size: 13px; }

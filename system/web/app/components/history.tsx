@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { historyPageSize, historyTitleText, requestAnalysis } from "../../../analysis-client.mjs";
+import { analysisErrorMessage, historyPageSize, historyTitleText, requestAnalysis } from "../../../analysis-client.mjs";
 import { Icon } from "./brand";
 import { ReportBody, type ReportData } from "./report";
 import styles from "./history.module.css";
@@ -10,21 +10,11 @@ import styles from "./history.module.css";
 type Summary = { id: string; criada_em: string; texto_analisado: string };
 type HistoryPage = { records: Summary[]; offset: number };
 
-async function readPage(api: string, token: string, offset: number): Promise<HistoryPage> {
-  const records = await requestAnalysis<Summary[]>(api, token, `/analises?offset=${offset}`);
+async function readPage(api: string, token: string, offset: number, signal: AbortSignal): Promise<HistoryPage> {
+  const records = await requestAnalysis<Summary[]>(api, token, `/analises?offset=${offset}`, { signal });
   if (!Array.isArray(records)) throw new Error("A API retornou um histórico inválido.");
-  if (!records.length && offset > 0) return readPage(api, token, offset - historyPageSize);
+  if (!records.length && offset > 0) return readPage(api, token, offset - historyPageSize, signal);
   return { records, offset };
-}
-
-function failureMessage(error: unknown) {
-  if (error instanceof Error && error.name === "TimeoutError") {
-    return "A solicitação demorou demais. Tente novamente.";
-  }
-  if (error instanceof TypeError) {
-    return "Não foi possível conectar à API. Verifique a conexão e tente novamente.";
-  }
-  return error instanceof Error ? error.message : "Não foi possível concluir esta ação.";
 }
 
 export function History({ api, token }: { api: string; token: string }) {
@@ -46,21 +36,22 @@ export function History({ api, token }: { api: string; token: string }) {
   const disabled = loading || !!busy;
 
   useEffect(() => {
-    let current = true;
-    void readPage(api, token, query.offset).then(
+    const controller = new AbortController();
+    const { signal } = controller;
+    void readPage(api, token, query.offset, signal).then(
       result => {
-        if (!current) return;
+        if (signal.aborted) return;
         setPage(result);
         setLoadError("");
         setLoading(false);
       },
       error => {
-        if (!current) return;
-        setLoadError(failureMessage(error));
+        if (signal.aborted) return;
+        setLoadError(analysisErrorMessage(error));
         setLoading(false);
       },
     );
-    return () => { current = false; };
+    return () => controller.abort();
   }, [api, token, query]);
 
   useEffect(() => {
@@ -105,7 +96,7 @@ export function History({ api, token }: { api: string; token: string }) {
     try {
       await action();
     } catch (error) {
-      setActionError(failureMessage(error));
+      setActionError(analysisErrorMessage(error));
     } finally {
       actionPending.current = false;
       setBusy("");

@@ -62,7 +62,7 @@ A captura não fica ativa continuamente. Detalhes e requisitos variam com a vers
 
 ## Resultado e níveis de análise
 
-A verificação factual e os indícios de conteúdo gerado por IA são avaliados separadamente. Na web, o relatório de indícios mostra uma conclusão, trechos do conteúdo e explicações para sinais compatíveis com geração por IA ou escrita humana.
+A verificação factual e os indícios de conteúdo gerado por IA são avaliados separadamente. A web e o Android mostram a conclusão, os trechos e as explicações. A extensão apresenta o resumo textual.
 
 A Groq examina sete critérios em três famílias.
 
@@ -82,7 +82,7 @@ A Groq examina sete critérios em três famílias.
 6. **Naturalidade.** Fluidez da escrita e variação de voz.
 7. **Contextualização.** Relação entre os detalhes narrados e a situação descrita.
 
-O Worker confere os trechos no texto original e conta uma evidência por critério, sem sobreposição. A pontuação exige pelo menos 60 palavras e evidências em **três ou mais critérios de pelo menos duas famílias**.
+O Worker confere os trechos e as citações nas explicações com o texto original. Conta uma evidência por critério, sem sobreposição de trechos. A pontuação exige pelo menos 60 palavras e evidências em **três ou mais critérios de pelo menos duas famílias**.
 
 O índice de 0 a 100% é a proporção de critérios com evidência que apontam para IA. Se dois de três critérios válidos apontam para IA, o índice é 67%. A porcentagem resume os sinais observados. A autoria continua incerta. Amostras insuficientes e falhas na avaliação retornam um resultado inconclusivo sem porcentagem. [Contrato da API e migração](../system/backend/README.md#indícios-de-geração-por-ia)
 

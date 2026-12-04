@@ -4,12 +4,14 @@ import 'package:autenticai/analysis_api.dart';
 import 'package:autenticai/identity.dart';
 import 'package:autenticai/main.dart';
 import 'package:autenticai/report_view.dart';
+import 'package:autenticai/settings.dart';
 import 'package:autenticai/workspace.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 final png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aNA8AAAAASUVORK5CYII=',
@@ -101,7 +103,17 @@ void main() {
     }
   });
 
-  testWidgets('Mantém resumo antigo e pontuação ausente', (tester) async {
+  testWidgets('Mantém resumo antigo e informa falha ao abrir uma fonte', (
+    tester,
+  ) async {
+    const launcher = MethodChannel('plugins.flutter.io/url_launcher');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(launcher, (call) async {
+      expect(call.method, 'launch');
+      expect(call.arguments['url'], 'https://example.test');
+      return false;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(launcher, null));
     final api = AnalysisApi(
       Uri.parse('https://example.test'),
       () => 'token',
@@ -110,7 +122,9 @@ void main() {
           jsonEncode({
             'id': 'old',
             'afirmacoes': [],
-            'fontes': [],
+            'fontes': [
+              {'titulo': 'Fonte do exemplo', 'url': 'https://example.test'},
+            ],
             'indicios_ia': 'Resumo antigo',
           }),
           200,
@@ -128,6 +142,52 @@ void main() {
     );
     expect(find.text('Resumo antigo'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
+    await tester.tap(find.widgetWithText(TextButton, '1. Fonte do exemplo'));
+    await tester.pump();
+    expect(find.text('Não foi possível abrir a fonte.'), findsOneWidget);
+  });
+
+  testWidgets('Consulta o plano apenas na primeira seção que precisa dele', (
+    tester,
+  ) async {
+    var requests = 0;
+    final auth = GoTrueClient(autoRefreshToken: false);
+    addTearDown(auth.dispose);
+    final api = AnalysisApi(
+      Uri.parse('https://example.test'),
+      () => 'token',
+      client: MockClient((request) async {
+        expect(request.url.path, '/conta/plano');
+        requests++;
+        return planResponse();
+      }),
+    );
+    addTearDown(api.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SettingsDialog(
+            auth: auth,
+            api: api,
+            user: const User(
+              id: 'fixture',
+              appMetadata: {},
+              userMetadata: {},
+              aud: 'authenticated',
+              createdAt: '2026-12-03',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(requests, 0);
+    for (final label in ['Conta', 'Faturamento']) {
+      await tester.tap(find.widgetWithText(ChoiceChip, label));
+      await tester.pumpAndSettle();
+      expect(requests, 1);
+      expect(find.text('Gratuito'), findsOneWidget);
+    }
   });
 
   testWidgets('Exibe o nome do AutenticAI ao abrir o app', (tester) async {
@@ -281,7 +341,7 @@ void main() {
   ) async {
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    Map<String, Object>? capture = {'image': png};
+    Map<String, Object>? capture;
     messenger.setMockMethodCallHandler(android, (call) async {
       if (call.method == 'takeCapture') {
         final pending = capture;
@@ -295,6 +355,7 @@ void main() {
     await tester.pumpWidget(
       workspace(
         MockClient((request) async {
+          expect(request.followRedirects, isFalse);
           if (request.url.path == '/conta/plano') return planResponse();
           expect(request.method, 'POST');
           posts.add(request);
@@ -307,6 +368,17 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Planos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Planos do AutenticAI'), findsOneWidget);
+    capture = {'image': png};
+    await messenger.handlePlatformMessage(
+      android.name,
+      android.codec.encodeMethodCall(const MethodCall('captureReady')),
+      (_) {},
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Planos do AutenticAI'), findsNothing);
     expect(find.text('Confirmar envio'), findsOneWidget);
     expect(posts, isEmpty);
     await tester.tap(find.text('Cancelar prévia'));

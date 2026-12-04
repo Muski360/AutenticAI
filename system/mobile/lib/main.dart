@@ -164,7 +164,12 @@ class _AccountState extends State<Account> {
               child: Workspace(
                 key: _workspace,
                 api: widget.api,
-                accessToken: () => widget.auth.currentSession?.accessToken,
+                accessToken: () {
+                  final current = widget.auth.currentSession;
+                  return current != null && current.user.id == session.user.id
+                      ? current.accessToken
+                      : null;
+                },
                 confirmBeforeSending:
                     session.user.userMetadata?[confirmBeforeSendingKey] !=
                     false,
