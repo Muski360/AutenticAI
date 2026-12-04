@@ -21,7 +21,7 @@ O Next.js lê os valores públicos da configuração compartilhada em `system/ba
 
 No Supabase Auth, habilite o provedor Google e autorize `http://localhost:3000/` como URL de retorno para o ambiente local. Configure o callback do Supabase no cliente OAuth do Google. A aplicação usa a página inicial para concluir o login no mesmo navegador. [Guia do Supabase](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
 
-Inicie a [API local](../backend/README.md) e abra [localhost:3000](http://localhost:3000). Entre com um dos métodos disponíveis. Para criar uma conta por e-mail, use **Criar conta** e digite o código recebido na própria página. [Configuração de e-mail](../backend/README.md#login-por-e-mail) · [Testes de login](../../docs/relatorios_testes/login.md)
+Inicie a [API local](../backend/README.md) e abra [localhost:3000](http://localhost:3000). Entre com um dos métodos disponíveis. Para criar uma conta por e-mail, use **Criar conta** e digite o código recebido na própria página. [Configuração de e-mail](../backend/README.md#login-por-e-mail) · [Testes de login](../../docs/relatorios_testes/clientes/login.md)
 
 Envie um texto com pelo menos 60 palavras para testar a verificação factual e a avaliação de indícios de IA. Abra o relatório pelo histórico para conferir se ele foi salvo. Use `npm run lint` e `npm run build` para validar o projeto.
 

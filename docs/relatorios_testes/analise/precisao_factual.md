@@ -96,7 +96,7 @@ Aceitar fonte forte com trecho direto. Exigir duas fontes independentes quando a
 
 O teste aceitou aspas tipográficas e recompôs uma citação descontínua. Rejeitou trecho inventado, troca de ordem, número cortado e lacuna que escondia número ou negação. Uma fonte forte sustentou a afirmação. Uma postagem em rede social ficou com peso fraco, mesmo com rótulo de fonte primária na resposta simulada. Evidências opostas e suficientes produziram classificação mista. Busca vazia teve mensagem própria. Falha da Tavily gerou erro.
 
-`npm test` passou com 41 testes, incluindo as regressões de prompt injection, indícios de IA e cotas. `npm run check` empacotou o Worker em simulação. [Testes factuais](../../system/backend/api/facts.test.js) · [Testes de prompt injection](../../system/backend/api/prompt-injection.test.js)
+`npm test` passou com 41 testes, incluindo as regressões de prompt injection, indícios de IA e cotas. `npm run check` empacotou o Worker em simulação. [Testes factuais](../../../system/backend/api/facts.test.js) · [Testes de prompt injection](../../../system/backend/api/prompt-injection.test.js)
 
 ## Passou? S/N
 

@@ -2,11 +2,11 @@
 
 O AutenticAI é um projeto acadêmico do SENAI que ajuda a investigar informações encontradas na internet. A Tavily pesquisa fontes, e a Groq analisa o conteúdo com base nos trechos encontrados.
 
-O [protótipo visual](prototype/README.md) demonstra os fluxos planejados. A [web](system/web/README.md), a [extensão Chrome](system/extension/README.md) e o [app Android](system/mobile/README.md) usam a mesma [API](system/backend/README.md). O fluxo de análise com Groq e Tavily foi validado na web local com login Google e histórico no Supabase. [Relatório de testes](docs/relatorios_testes/groq_tavily.md)
+O [protótipo visual](prototype/README.md) demonstra os fluxos planejados. A [web](system/web/README.md), a [extensão Chrome](system/extension/README.md) e o [app Android](system/mobile/README.md) usam a mesma [API](system/backend/README.md). O fluxo de análise com Groq e Tavily foi validado na web local com login Google e histórico no Supabase. [Relatório de testes](docs/relatorios_testes/analise/groq_tavily.md)
 
 A [web publicada](https://autenticai-web.muski.workers.dev/) e a [API no Cloudflare](https://autenticai-api.muski.workers.dev/health) usam o Supabase do projeto. A API publicada integra Groq e Tavily e inclui a avaliação de indícios de IA.
 
-A revisão de segurança do backend foi validada localmente. O Worker separa as instruções da Groq do conteúdo externo e confere as evidências antes de montar o relatório. [Testes de prompt injection](docs/relatorios_testes/prompt_injection.md)
+A revisão de segurança do backend foi validada localmente. O Worker separa as instruções da Groq do conteúdo externo e confere as evidências antes de montar o relatório. [Testes de prompt injection](docs/relatorios_testes/backend/prompt_injection.md)
 
 ## Como será usado
 
@@ -32,11 +32,11 @@ O projeto usa o nível **Light (Leve)**. O backend seleciona as afirmações cen
 
 ## Documentação
 
-A [arquitetura](docs/ARQUITETURA.md) descreve a organização do código. Os [relatórios de testes](docs/relatorios_testes/) registram as validações do projeto.
+A [arquitetura](docs/ARQUITETURA.md) descreve a organização do código. O [índice dos relatórios de testes](docs/relatorios_testes/README.md) reúne as validações do projeto por área.
 
-A revisão de metodologia e consumo foi verificada localmente. [Metodologia](docs/relatorios_testes/metodologia_analise.md) · [Consumo da API](docs/relatorios_testes/consumo_api.md)
+A revisão de metodologia e consumo foi verificada localmente. [Metodologia](docs/relatorios_testes/analise/metodologia_analise.md) · [Consumo da API](docs/relatorios_testes/backend/consumo_api.md)
 
-Veja a [configuração do login por e-mail](system/backend/README.md#login-por-e-mail) e os [testes de login](docs/relatorios_testes/login.md).
+Veja a [configuração do login por e-mail](system/backend/README.md#login-por-e-mail) e os [testes de login](docs/relatorios_testes/clientes/login.md).
 
 - [Problema e referências](docs/IDENTIFICACAO_DO_PROBLEMA.md)
 - [Planejamento e requisitos](docs/PLANEJAMENTO_E_REQUISITOS.md)

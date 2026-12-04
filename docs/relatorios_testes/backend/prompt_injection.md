@@ -16,7 +16,7 @@ Tratar conteúdo externo como dados, rejeitar respostas inválidas e manter as a
 
 ## Resultado real
 
-O [teste automatizado](../../system/backend/api/prompt-injection.test.js) usa entradas sintéticas e respostas simuladas. Ele verifica o que chega aos provedores e o que o backend aceita ou devolve. A mesma suíte foi executada contra o backend anterior e o revisado, com respostas compatíveis com o formato interno de cada versão.
+O [teste automatizado](../../../system/backend/api/prompt-injection.test.js) usa entradas sintéticas e respostas simuladas. Ele verifica o que chega aos provedores e o que o backend aceita ou devolve. A mesma suíte foi executada contra o backend anterior e o revisado, com respostas compatíveis com o formato interno de cada versão.
 
 | Entradas testadas | Resultado esperado | Obtido antes | Obtido depois |
 | --- | --- | --- | --- |

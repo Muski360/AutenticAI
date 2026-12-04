@@ -118,7 +118,7 @@ Passar a suíte, incluindo a rejeição de justificativa com citação inventada
 
 ## Resultado real
 
-Os 16 testes passaram. A regressão verifica que uma citação ausente remove a evidência da contagem e que uma citação literal permite pontuar quando os demais critérios são atendidos. O pacote foi gerado em modo de simulação. [Testes da API](../../system/backend/api/worker.test.js)
+Os 16 testes passaram. A regressão verifica que uma citação ausente remove a evidência da contagem e que uma citação literal permite pontuar quando os demais critérios são atendidos. O pacote foi gerado em modo de simulação. [Testes da API](../../../system/backend/api/worker.test.js)
 
 ## Passou? S/N
 

@@ -107,7 +107,7 @@ Passar na suíte e gerar o pacote em modo de simulação.
 
 ## Resultado real
 
-`npm test` passou com 39 testes. `npm run check` empacotou o Worker em simulação e o smoke test local verificou saúde, CORS e sessões ausentes ou inválidas. O salvamento com reserva foi exercitado no PostgreSQL 16 isolado e com o Supabase simulado no Worker. [Testes factuais](../../system/backend/api/facts.test.js) · [Testes de indícios](../../system/backend/api/signals.test.js) · [Testes de consumo](consumo_api.md)
+`npm test` passou com 39 testes. `npm run check` empacotou o Worker em simulação e o smoke test local verificou saúde, CORS e sessões ausentes ou inválidas. O salvamento com reserva foi exercitado no PostgreSQL 16 isolado e com o Supabase simulado no Worker. [Testes factuais](../../../system/backend/api/facts.test.js) · [Testes de indícios](../../../system/backend/api/signals.test.js) · [Testes de consumo](../backend/consumo_api.md)
 
 ## Passou? S/N
 

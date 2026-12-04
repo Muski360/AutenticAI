@@ -1,6 +1,6 @@
 # Testes de login
 
-Os testes foram executados em 26/11/2026 para o requisito RF01. [Requisitos do AutenticAI](../PLANEJAMENTO_E_REQUISITOS.md#requisitos-funcionais)
+Os testes foram executados em 26/11/2026 para o requisito RF01. [Requisitos do AutenticAI](../../PLANEJAMENTO_E_REQUISITOS.md#requisitos-funcionais)
 
 ## Número do teste
 
@@ -126,7 +126,7 @@ Passar os testes da API, gerar o pacote do Worker e verificar a comunicação co
 
 ## Resultado real
 
-Os oito testes passaram. O pacote do Worker foi gerado em modo de simulação e o smoke passou com o Supabase local. [Testes do Worker](../../system/backend/api/worker.test.js)
+Os oito testes passaram. O pacote do Worker foi gerado em modo de simulação e o smoke passou com o Supabase local. [Testes do Worker](../../../system/backend/api/worker.test.js)
 
 ## Passou? S/N
 
@@ -170,7 +170,7 @@ Passar a suíte do Flutter, incluindo login por senha, saída e confirmação de
 
 ## Resultado real
 
-Os seis testes passaram. O caso de login verificou senha inválida, acesso, saída e confirmação de cadastro com respostas simuladas do Supabase. [Teste de login do Flutter](../../system/mobile/test/login_test.dart)
+Os seis testes passaram. O caso de login verificou senha inválida, acesso, saída e confirmação de cadastro com respostas simuladas do Supabase. [Teste de login do Flutter](../../../system/mobile/test/login_test.dart)
 
 ## Passou? S/N
 
@@ -178,4 +178,4 @@ S
 
 ## Ajustes e limites
 
-No ambiente hospedado, os critérios de aceitação são concluir o retorno do Google pela URL cadastrada e confirmar um cadastro com o e-mail entregue pelo SMTP configurado. [Configuração de login por e-mail](../../system/backend/README.md#login-por-e-mail)
+No ambiente hospedado, os critérios de aceitação são concluir o retorno do Google pela URL cadastrada e confirmar um cadastro com o e-mail entregue pelo SMTP configurado. [Configuração de login por e-mail](../../../system/backend/README.md#login-por-e-mail)

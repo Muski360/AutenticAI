@@ -13,7 +13,7 @@ node flutter.mjs run
 
 Execute os comandos em `system/mobile/`. Use `node flutter.mjs apk` para gerar um APK de teste. Com a API em HTTP, o script usa o modo de depuração. Para distribuir, configure a URL HTTPS do Worker e uma chave de assinatura de produção. A configuração atual do Gradle usa a chave de depuração também no build release. [Assinatura de apps Android](https://developer.android.com/studio/publish/app-signing)
 
-1. Entre com Google ou e-mail e senha. Ao cadastrar uma conta, informe o código recebido no próprio app. Use **Abrir histórico** para validar a sessão no Supabase. [Configuração de e-mail](../backend/README.md#login-por-e-mail) · [Testes de login](../../docs/relatorios_testes/login.md)
+1. Entre com Google ou e-mail e senha. Ao cadastrar uma conta, informe o código recebido no próprio app. Use **Abrir histórico** para validar a sessão no Supabase. [Configuração de e-mail](../backend/README.md#login-por-e-mail) · [Testes de login](../../docs/relatorios_testes/clientes/login.md)
 2. Digite um texto e clique em **Revisar texto**, ou use **Escolher print**. A prévia permite confirmar ou cancelar. Com a confirmação desativada nas configurações, use **Enviar texto** ou **Enviar print**.
 3. Para capturar outro app, use **Autorizar sobreposição** e permita que o AutenticAI apareça sobre outros apps. Volte e toque em **Ativar botão flutuante**.
 4. Abra a tela desejada, toque na logo flutuante e autorize a captura no diálogo do Android. A prévia aparece no AutenticAI. Use **Cancelar prévia** para testar a captura sem gastar cota.
