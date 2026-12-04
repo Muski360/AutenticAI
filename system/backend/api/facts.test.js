@@ -11,7 +11,7 @@ const completion = content => Response.json({ choices: [
 ] });
 const finding = (fonte, trecho, qualidade, relacao = 'apoia') => ({ fonte, trecho, qualidade, relacao });
 
-test('pesquisa afirmações literais do texto completo e limita as buscas a dois assuntos', async t => {
+test('pesquisa o fato sem o resultado em disputa e limita as buscas a dois assuntos', async t => {
   const intro = 'A autora descreve suas impressões da visita. '.repeat(20);
   const text = `${intro}\n${claim}\n${second}`;
   const queries = [];
@@ -22,9 +22,13 @@ test('pesquisa afirmações literais do texto completo e limita as buscas a dois
       queries.push(request.query);
       assert.equal(request.include_published_date, true);
       assert.equal(request.search_depth, 'basic');
-      const topic = request.query === claim ? 'observatorio' : 'biblioteca';
+      const topic = request.query === 'O observatório abriu' ? 'observatorio' : 'biblioteca';
       return Response.json({ results: [
         { url: `https://${topic}.example/relatorio`, content: evidenceText, published_date: '2023-02-16' },
+        ...Array.from({ length: 3 }, (_, index) => ({
+          url: `https://${topic}.example/republicacao-${index}`, content: evidenceText,
+        })),
+        { url: `https://arquivo-${topic}.example/`, content: evidenceText },
       ] });
     }
     const name = request.response_format.json_schema.name;
@@ -33,8 +37,9 @@ test('pesquisa afirmações literais do texto completo e limita as buscas a dois
     if (name === 'afirmacoes') {
       assert.equal(data.texto, text);
       return completion({ afirmacoes: [
-        { texto: claim, grupo: 1 }, { texto: second, grupo: 2 },
-        { texto: 'Afirmação que não ocorre no original.', grupo: 2 },
+        { texto: claim, grupo: 1, consulta: 'O observatório abriu' },
+        { texto: second, grupo: 2, consulta: 'Palavras inventadas para a consulta.' },
+        { texto: 'Afirmação que não ocorre no original.', grupo: 2, consulta: null },
       ] });
     }
     factInput = data;
@@ -43,10 +48,12 @@ test('pesquisa afirmações literais do texto completo e limita as buscas a dois
     ] });
   });
   const report = await analyze(env, { text });
-  assert.deepEqual(queries, [claim, second]);
+  assert.deepEqual(queries, ['O observatório abriu', second]);
   assert.deepEqual(factInput.afirmacoes, [{ texto: claim, grupo: 1 }, { texto: second, grupo: 2 }]);
   assert.ok(!JSON.stringify(factInput).includes(intro));
+  assert.equal(factInput.evidencias.length, 5);
   assert.equal(factInput.evidencias[0].data, '2023-02-16');
+  assert.ok(factInput.evidencias.some(item => item.dominio === 'arquivo-biblioteca.example'));
   assert.deepEqual(report.afirmacoes.map(item => item.classificacao), ['sustentada', 'inconclusiva']);
   assert.ok(report.afirmacoes[0].justificativa.includes(evidenceText));
 });
@@ -62,7 +69,7 @@ test('uma amostra sem afirmação verificável não consome busca nem checagem f
   assert.equal(mocked.mock.callCount(), 1);
 });
 
-test('exige fonte primária ou secundárias independentes sem esconder oposição credível', async t => {
+test('aceita uma fonte forte e exige corroboração para cobertura secundária comum', async t => {
   let proofs;
   const texts = [
     evidenceText,
@@ -77,13 +84,14 @@ test('exige fonte primária ou secundárias independentes sem esconder oposiçã
       return Response.json({ results: urls.map((domain, i) => ({ url: `https://${domain}/`, content: texts[i] })) });
     }
     if (JSON.parse(body).response_format.json_schema.name === 'afirmacoes') {
-      return completion({ afirmacoes: [{ texto: claim, grupo: 1 }] });
+      return completion({ afirmacoes: [{ texto: claim, grupo: 1, consulta: null }] });
     }
     return completion({ afirmacoes: [{ texto: claim, justificativa: 'Os documentos registram a abertura.', evidencias: proofs }] });
   });
   const secondary = i => finding(i, texts[i - 1], 'secundaria');
   for (const [proposed, expected] of [
     [[finding(1, texts[0], 'fraca')], 'inconclusiva'],
+    [[finding(1, texts[0], 'secundaria_forte')], 'sustentada'],
     [[secondary(1)], 'inconclusiva'],
     [[secondary(1), secondary(2)], 'inconclusiva'],
     [[secondary(1), secondary(3)], 'inconclusiva'],
@@ -94,12 +102,15 @@ test('exige fonte primária ou secundárias independentes sem esconder oposiçã
     proofs = proposed;
     const { afirmacoes: [item] } = await analyze(env, { text: claim });
     assert.equal(item.classificacao, expected);
-    if (expected === 'sustentada') {
+    if (expected === 'sustentada' && proposed.length === 2) {
       assert.ok(item.justificativa.includes(texts[0]));
       assert.ok(item.justificativa.includes(texts[3]));
     }
     if (expected === 'mista') assert.ok(item.justificativa.includes(texts[4]));
   }
+  urls[4] = 'www.youtube.com';
+  proofs = [finding(5, texts[4], 'primaria', 'contraria')];
+  assert.equal((await analyze(env, { text: claim })).afirmacoes[0].classificacao, 'inconclusiva');
 });
 
 test('aguarda as buscas pendentes antes de propagar o limite da Tavily', async t => {
@@ -110,7 +121,9 @@ test('aguarda as buscas pendentes antes de propagar o limite da Tavily', async t
   t.mock.method(globalThis, 'fetch', async (url, { body }) => {
     if (new URL(url).hostname === 'api.groq.com') {
       assert.equal(JSON.parse(body).response_format.json_schema.name, 'afirmacoes');
-      return completion({ afirmacoes: [{ texto: claim, grupo: 1 }, { texto: second, grupo: 2 }] });
+      return completion({ afirmacoes: [
+        { texto: claim, grupo: 1, consulta: null }, { texto: second, grupo: 2, consulta: null },
+      ] });
     }
     if (JSON.parse(body).query === claim) return new Response(null, { status: 429, headers: { 'retry-after': '35' } });
     started();
@@ -128,4 +141,54 @@ test('aguarda as buscas pendentes antes de propagar o limite da Tavily', async t
     complete();
   }
   await checked;
+});
+
+test('recupera a citação original com tipografia equivalente e lacunas verificadas', async t => {
+  const original = 'O observatório “Aurora” abriu no fim do ano de 2022. A equipe publicou a ata. A direção não fechou a sala.';
+  let excerpt = 'O observato\u0301rio "Aurora" abriu […] de\u00a02022.';
+  t.mock.method(globalThis, 'fetch', async (url, { body }) => {
+    if (new URL(url).hostname === 'api.tavily.com') {
+      return Response.json({ results: [{ url: 'https://fonte.example/', content: original }] });
+    }
+    if (JSON.parse(body).response_format.json_schema.name === 'afirmacoes') {
+      return completion({ afirmacoes: [{ texto: claim, grupo: 1, consulta: null }] });
+    }
+    return completion({ afirmacoes: [{
+      texto: claim,
+      justificativa: 'A ata diz “fundação em julho”.',
+      evidencias: [finding(1, excerpt, 'secundaria_forte')],
+    }] });
+  });
+  const anchored = (await analyze(env, { text: claim })).afirmacoes[0];
+  assert.equal(anchored.classificacao, 'sustentada');
+  assert.equal(anchored.justificativa, '“O observatório “Aurora” abriu no fim do ano de 2022.”');
+
+  for (excerpt of [
+    'O observatório abriu […] no fim do ano de 2022.',
+    'A equipe publicou […] abriu no fim do ano de 2022.',
+    'O observatório "Aurora" abriu […] de 202.',
+    'O observatório "Aurora" abriu […] já em 2022.',
+    'O observatório "Aurora" abriu […] A equipe publicou a ata.',
+    'A direção […] fechou a sala.',
+  ]) {
+    const result = (await analyze(env, { text: claim })).afirmacoes[0];
+    assert.equal(result.classificacao, 'inconclusiva');
+    assert.deepEqual(result.fontes, []);
+  }
+});
+
+test('distingue busca vazia de falha na recuperação das fontes', async t => {
+  let unavailable = false;
+  t.mock.method(globalThis, 'fetch', async (url, { body }) => {
+    if (new URL(url).hostname === 'api.tavily.com') {
+      return unavailable ? new Response(null, { status: 503 }) : Response.json({ results: [] });
+    }
+    assert.equal(JSON.parse(body).response_format.json_schema.name, 'afirmacoes');
+    return completion({ afirmacoes: [{ texto: claim, grupo: 1, consulta: null }] });
+  });
+  const empty = await analyze(env, { text: claim });
+  assert.deepEqual(empty.fontes, []);
+  assert.match(empty.limitacao, /não retornou fontes/);
+  unavailable = true;
+  await assert.rejects(analyze(env, { text: claim }), /A Tavily não conseguiu pesquisar fontes/);
 });

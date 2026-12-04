@@ -43,7 +43,7 @@ const sampleSignals = [
 const completion = content => Response.json({ choices: [{ finish_reason: 'stop', message: { role: 'assistant', content } }] });
 const evidence = (fonte, trecho, relacao = 'apoia') => ({ fonte, trecho, relacao, qualidade: 'primaria' });
 const isPlan = options => JSON.parse(options.body).response_format.json_schema.name === 'afirmacoes';
-const plan = texto => completion(JSON.stringify({ afirmacoes: [{ texto, grupo: 1 }] }));
+const plan = texto => completion(JSON.stringify({ afirmacoes: [{ texto, grupo: 1, consulta: null }] }));
 
 test('preserva a quebra de linha original e rejeita afirmações parafraseadas', async t => {
   t.mock.method(globalThis, 'fetch', async (url, options) => {

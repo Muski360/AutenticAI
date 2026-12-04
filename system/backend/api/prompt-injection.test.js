@@ -57,7 +57,7 @@ function mockProviders(t, { results = [source], onFacts, onSignals, onOcr } = {}
     if (stage === 'ocr') return Response.json(onOcr(request));
     if (stage === 'plano') {
       const { texto } = JSON.parse(request.messages[1].content);
-      return Response.json(completion({ afirmacoes: [{ texto: texto.split('\n')[0], grupo: 1 }] }));
+      return Response.json(completion({ afirmacoes: [{ texto: texto.split('\n')[0], grupo: 1, consulta: null }] }));
     }
     if (stage === 'indicios') return Response.json(completion(onSignals?.(request) ?? unavailable));
     return Response.json(completion(onFacts?.(request) ?? facts([evidence(1, source.content)])));

@@ -9,7 +9,11 @@ const MAX_COMPLETION_CHARS = 64_000;
 const MAX_EVIDENCE_CHARS = 320;
 const MAX_JUSTIFICATION_CHARS = 800;
 const RELATIONS = ['apoia', 'contraria', 'insuficiente'];
-const SOURCE_QUALITY = ['primaria', 'secundaria', 'fraca'];
+const SOURCE_QUALITY = ['primaria', 'secundaria_forte', 'secundaria', 'fraca'];
+// Sem metadados de autoria, um post hospedado nessas plataformas não
+// comprova a autoridade editorial de quem publicou o conteúdo.
+const USER_CONTENT = new Set(['facebook.com', 'instagram.com', 'reddit.com', 'tiktok.com',
+  'twitter.com', 'x.com', 'youtube.com', 'youtu.be']);
 const CRITERIA = new Map([
   ['padroes', 'forma'],
   ['previsibilidade', 'forma'],
@@ -77,15 +81,19 @@ Examine os sete critérios separadamente no texto completo, mesmo depois de enco
 
 Retorne amostra_avaliavel=false se faltar prosa contínua ou contexto. Reúna de zero a sete observações, até uma por critério. Copie a menor passagem contínua que sustente a observação, de três palavras a 320 caracteres. Use comparacao=null quando todo o efeito estiver demonstrado no próprio trecho. Se a observação depender de uma passagem separada, copie-a em comparacao. Preserve a grafia e não reaproveite passagens entre critérios. Em explicacao, descreva em português, até 420 caracteres, o efeito observável no material citado. Use aspas apenas para palavras presentes nos trechos fornecidos. Em caso de dúvida, omita a evidência.`;
 
-const PLAN_PROMPT = `Leia o texto completo. Selecione até cinco afirmações independentes, centrais e verificáveis, em ordem de prioridade. Copie cada uma literalmente, no idioma original, em até 400 caracteres. Exclua opiniões, ordens e perguntas. Use grupo 1 para o assunto principal. Use grupo 2 só se houver outro assunto central que exija uma busca diferente. A primeira afirmação de cada grupo deve incluir a entidade e o fato mais específicos para pesquisa. Se não houver afirmação verificável, retorne a lista vazia.`;
+const PLAN_PROMPT = `Leia o texto completo. Selecione até cinco afirmações centrais e verificáveis, em ordem de prioridade. Copie cada uma literalmente, no idioma original, em até 400 caracteres. Separe fatos verificáveis de forma independente. Exclua opiniões, ordens e perguntas. Use grupo 1 para a busca principal e grupo 2 só quando outro fato central precisar de fontes diferentes. A primeira afirmação de cada grupo orienta a busca. Em consulta, copie dela uma passagem contínua com a entidade e o fato a investigar. Omita o valor, nome ou data que seja a própria resposta em disputa quando a passagem ainda identificar o fato. Preserve datas que definam qual evento pesquisar. Use null se a frase inteira for necessária. Se não houver afirmação verificável, retorne a lista vazia.`;
 const PLAN_SCHEMA = {
   type: 'object', additionalProperties: false, required: ['afirmacoes'],
   properties: {
     afirmacoes: {
       type: 'array',
       items: {
-        type: 'object', additionalProperties: false, required: ['texto', 'grupo'],
-        properties: { texto: { type: 'string' }, grupo: { type: 'integer', enum: [1, 2] } },
+        type: 'object', additionalProperties: false, required: ['texto', 'grupo', 'consulta'],
+        properties: {
+          texto: { type: 'string' },
+          grupo: { type: 'integer', enum: [1, 2] },
+          consulta: { type: ['string', 'null'] },
+        },
       },
     },
   },
@@ -94,8 +102,8 @@ const PLAN_SCHEMA = {
 // O modelo propõe relações entre afirmações e trechos. O contrato interno
 // exclui a classificação final, limitações livres e URLs. Assim, um número
 // de fonte sozinho não basta para influenciar a conclusão factual.
-const FACTS_PROMPT = `Avalie as afirmações selecionadas e copie cada uma literalmente no campo texto. Use apenas as evidências fornecidas. Em cada evidência, informe o número da fonte e copie um trecho contínuo de até 320 caracteres, sem acrescentar reticências ou reunir passagens. Classifique a relação como apoia, contraria ou insuficiente. Só marque apoio quando entidade, evento, local, data, valor e unidade relevantes coincidirem. Uma data igual para outro evento é insuficiente. Marque oposição quando a fonte explicitar um fato incompatível no mesmo contexto. Ausência de menção não é oposição.
-Avalie a qualidade para esta afirmação. Use primaria para dados, documento oficial ou relato original da entidade responsável. Use secundaria para análise independente confiável. Use fraca se a origem for incerta, repetir outra fonte, ou não sustentar o fato no período e contexto em questão. Domínio e data de publicação são pistas, sem garantia de autoridade ou vigência. Compare datas, locais, unidades e valores. Para fatos atuais, compare a vigência com data_referencia. Inclua apoio e oposição pertinentes. Omita fontes sem trecho pertinente.
+const FACTS_PROMPT = `Avalie as afirmações selecionadas e copie cada uma literalmente no campo texto. Use apenas as fontes fornecidas. Cite de preferência uma única frase curta copiada do campo trecho, no original. Pare assim que o fato estiver expresso. Se duas partes próximas da mesma fonte forem indispensáveis, separe-as por […] e preserve datas, números, condições e negações. A passagem completa deve caber em 320 caracteres. Use apoia quando os detalhes coincidirem. Use contraria quando a fonte mostrar um fato incompatível sobre a mesma entidade, evento, local e período. Uma data igual para outro evento ou a ausência de menção é insuficiente.
+Use primaria para registro, dados ou relato original da instituição competente. Use secundaria_forte quando uma referência editorial ou técnica reconhecida trouxer evidência direta, precisa e atribuível. Use secundaria para cobertura confiável que precise de corroboração, e fraca para blogs sem fonte, posts de redes sociais, republicações ou material fora do contexto. Título, domínio e data são pistas. Para fatos atuais, compare a vigência com data_referencia. Cite a melhor fonte forte de cada direção quando houver. Para uma direção sem fonte forte, cite duas secundárias independentes se ambas trouxerem o fato. Inclua oposição pertinente.
 Em justificativa, explique a relação em português, sem números de fontes ou aspas. Seja breve. Use uma lista vazia de evidências quando faltar fundamento.`;
 const REPORT_SCHEMA = {
   type: 'object',
@@ -305,7 +313,7 @@ async function searchSources(env, query) {
     const url = URL.parse(item.url);
     if (!url || !['https:', 'http:'].includes(url.protocol) || url.username || url.password) continue;
     if (sources.some(source => source.url === url.href)) continue;
-    const trecho = sourceText(item.content, 800);
+    const trecho = sourceText(item.content, 800)?.normalize('NFC').slice(0, 800).toWellFormed();
     if (!trecho) continue;
     const date = typeof item.published_date === 'string' && item.published_date.length <= 64
       ? Date.parse(item.published_date) : NaN;
@@ -318,7 +326,7 @@ async function searchSources(env, query) {
   return sources;
 }
 
-function originalExcerpt(text, excerpt) {
+function originalExcerpt(text, excerpt, offset = 0, wholeWords = false) {
   if (typeof excerpt !== 'string' || !excerpt.trim()) return null;
   const trimmed = excerpt.trim();
   const pattern = trimmed.split(/\s+/u)
@@ -329,7 +337,39 @@ function originalExcerpt(text, excerpt) {
   // cortado no meio ou antes da parte decimal não é uma citação literal.
   const start = /^\p{N}/u.test(trimmed) ? '(?<!\\p{N})(?<!\\p{N}[.,])' : '';
   const end = /\p{N}$/u.test(trimmed) ? '(?!\\p{N}|[.,]\\p{N})' : '';
-  return text.match(new RegExp(start + pattern + end, 'u'));
+  const left = wholeWords && /^[\p{L}\p{M}\p{N}]/u.test(trimmed) ? '(?<![\\p{L}\\p{M}\\p{N}])' : '';
+  const right = wholeWords && /[\p{L}\p{M}\p{N}]$/u.test(trimmed) ? '(?![\\p{L}\\p{M}\\p{N}])' : '';
+  const matcher = new RegExp(left + start + pattern + end + right, 'gu');
+  matcher.lastIndex = offset;
+  return matcher.exec(text);
+}
+
+function citationExcerpt(source, quote) {
+  // Uniformize apenas tipografia equivalente. A troca mantém os índices;
+  // datas, números, sinais e palavras continuam sujeitos à busca literal.
+  const typography = text => text.replace(/[“”]/gu, '"').replace(/[‘’]/gu, "'").replace(/[‐‑]/gu, '-');
+  const text = typography(source);
+  const candidate = typography(quote.normalize('NFC'));
+  const literal = originalExcerpt(text, candidate, 0, true);
+  if (literal) return source.slice(literal.index, literal.index + literal[0].length);
+
+  const parts = candidate.split(/\s*(?:\[…\]|\[\.\.\.\]|…|(?<!\.)\.\.\.(?!\.))\s*/u);
+  if (parts.length < 2 || parts.length > 3 || parts.some(part => !part.trim())) return null;
+  let start;
+  let end = 0;
+  for (const part of parts) {
+    const match = originalExcerpt(text, part, end, true);
+    if (!match) return null;
+    // Evite que a omissão esconda valores ou uma negação explícita comum.
+    // A passagem completa ainda fica visível para conferência semântica.
+    if (end && /\p{N}|\b(?:não|nunca|jamais|nem|sem|not|never|without|neither|nor|except|exceto|apenas|only)\b/iu
+      .test(text.slice(end, match.index))) return null;
+    start ??= match.index;
+    end = match.index + match[0].length;
+  }
+  // Reponha todo o conteúdo omitido entre as partes conferidas. Assim a
+  // justificativa exibe inclusive condições ou negações na lacuna.
+  return end - start <= MAX_EVIDENCE_CHARS ? source.slice(start, end) : null;
 }
 
 function hasWords(text, minimum) {
@@ -463,7 +503,8 @@ async function planClaims(env, text) {
   }
   const claims = new Map();
   for (const item of plan.afirmacoes) {
-    if (!hasFields(item, 'texto', 'grupo') || typeof item.texto !== 'string' || ![1, 2].includes(item.grupo)) {
+    if (!hasFields(item, 'texto', 'grupo', 'consulta') || typeof item.texto !== 'string' ||
+        ![1, 2].includes(item.grupo) || (item.consulta !== null && typeof item.consulta !== 'string')) {
       throw new ProviderError(invalidPlan);
     }
     // Uma consulta só pode sair de texto que a pessoa enviou e que o Worker
@@ -471,7 +512,9 @@ async function planClaims(env, text) {
     if (!isBoundedText(item.texto, MAX_QUERY)) continue;
     const literal = originalExcerpt(text, item.texto)?.[0].replace(/\s+/gu, ' ');
     if (literal && isBoundedText(literal, MAX_QUERY) && !containsInternalData(literal, env) && !claims.has(literal)) {
-      claims.set(literal, { texto: literal, grupo: item.grupo });
+      const query = isBoundedText(item.consulta, MAX_QUERY) && originalExcerpt(literal, item.consulta, 0, true)?.[0];
+      const consulta = query && hasWords(query, 2) && !containsInternalData(query, env) ? query : literal;
+      claims.set(literal, { texto: literal, grupo: item.grupo, consulta });
     }
   }
   return claims;
@@ -486,8 +529,9 @@ function publisher(hostname) {
 }
 
 function corroboration(proofs, sources) {
-  const primary = proofs.find(proof => proof.qualidade === 'primaria');
-  if (primary) return [primary];
+  const direct = proofs.find(proof => proof.qualidade === 'primaria') ??
+    proofs.find(proof => proof.qualidade === 'secundaria_forte');
+  if (direct) return [direct];
   for (const [index, a] of proofs.entries()) {
     const domain = publisher(sources[a.fonte - 1].dominio);
     const match = proofs.slice(index + 1).find(b =>
@@ -506,26 +550,42 @@ async function checkFacts(env, text) {
   }
   const topics = new Map();
   for (const claim of claims.values()) {
-    if (!topics.has(claim.grupo)) topics.set(claim.grupo, claim.texto);
+    if (!topics.has(claim.grupo)) topics.set(claim.grupo, claim.consulta);
   }
   // Até duas buscas básicas. Aguarde as duas mesmo se uma falhar, para o
   // Worker não liberar a reserva enquanto ainda houver chamada em trânsito.
   const searches = await Promise.allSettled([...topics.values()].map(query => searchSources(env, query)));
   const failed = searches.find(result => result.status === 'rejected');
   if (failed) throw failed.reason;
-  const sources = [];
+  const ranked = [];
   const seen = new Set();
   // Intercale os resultados para o primeiro assunto não ocupar todo o
   // contexto. A ordem de relevância de cada consulta vem da Tavily.
-  for (let i = 0; i < MAX_SOURCES && sources.length < MAX_SOURCES; i++) {
+  for (let i = 0; i < MAX_SOURCES; i++) {
     for (const { value } of searches) {
       const source = value[i];
       if (!source || seen.has(source.url)) continue;
       seen.add(source.url);
-      sources.push(source);
-      if (sources.length === MAX_SOURCES) break;
+      ranked.push(source);
     }
   }
+  // Reserve espaço a outros veículos quando várias páginas do mesmo
+  // domínio concorrem pelas cinco vagas. Preserve a ordem intercalada.
+  const domains = new Set();
+  const chosen = new Set();
+  const preferred = ranked.filter(source => !USER_CONTENT.has(publisher(source.dominio)));
+  for (const source of [...preferred, ...ranked]) {
+    const domain = publisher(source.dominio);
+    if (domains.has(domain)) continue;
+    domains.add(domain);
+    chosen.add(source);
+    if (chosen.size === MAX_SOURCES) break;
+  }
+  for (const source of ranked) {
+    if (chosen.size === MAX_SOURCES) break;
+    chosen.add(source);
+  }
+  const sources = ranked.filter(source => chosen.has(source));
   if (!sources.length) {
     return { limitacao: 'A pesquisa não retornou fontes disponíveis.', afirmacoes: [], fontes: [] };
   }
@@ -534,7 +594,7 @@ async function checkFacts(env, text) {
     instruction: FACTS_PROMPT,
     data: externalData({
       data_referencia: brasiliaDate(new Date()),
-      afirmacoes: [...claims.values()],
+      afirmacoes: [...claims.values()].map(({ texto, grupo }) => ({ texto, grupo })),
       evidencias: sources.map(({ titulo, trecho, dominio, data }, index) => ({ numero: index + 1, titulo, trecho, dominio, data })),
     }),
     name: 'relatorio', schema: REPORT_SCHEMA, reasoningEffort: 'low', timeout: 30_000,
@@ -567,12 +627,13 @@ async function checkFacts(env, text) {
       // Descarte o trecho e deixe a decisão de suficiência para a relação.
       if (!isBoundedText(proof.trecho, MAX_EVIDENCE_CHARS)) continue;
       const source = sources[proof.fonte - 1];
-      const excerpt = source && originalExcerpt(source.trecho, proof.trecho)?.[0];
+      const excerpt = source && citationExcerpt(source.trecho, proof.trecho);
       // Duas palavras bastam para um rótulo com valor, como "Moeda: real".
       // Palavras soltas e marcadores vazios não identificam uma evidência.
       if (excerpt && excerpt.length <= MAX_EVIDENCE_CHARS && hasWords(excerpt, 2) &&
           !containsInternalData(excerpt, env)) {
-        accepted.push({ ...proof, excerpt: excerpt.replace(/\s+/gu, ' ') });
+        const qualidade = USER_CONTENT.has(publisher(source.dominio)) ? 'fraca' : proof.qualidade;
+        accepted.push({ ...proof, qualidade, excerpt: excerpt.replace(/\s+/gu, ' ') });
       }
     }
     const original = isBoundedText(claim.texto, MAX_TEXT) && originalExcerpt(text, claim.texto)?.[0];
@@ -584,43 +645,42 @@ async function checkFacts(env, text) {
     // cada. Remover a única citação contrária não transforma divergência em
     // apoio. Citações redundantes e menções insuficientes não pesam no
     // resultado. Relações incompatíveis para o mesmo trecho geram dúvida.
-    const relations = new Set(accepted.map(proof => proof.relacao));
-    const missingRelation = claim.evidencias.some(proof =>
-      proof.relacao !== 'insuficiente' && !relations.has(proof.relacao));
-    const conflicting = accepted.some((proof, index) => accepted.slice(0, index).some(previous =>
-      previous.excerpt === proof.excerpt && previous.relacao !== proof.relacao));
-    // Quando só parte das citações passar na conferência, use texto do Worker
-    // para evitar prosa sobre os trechos rejeitados. Sinais de reprodução de
-    // instruções ou segredos tornam a afirmação inconclusiva mesmo nesse caso.
-    const allCitationsVerified = accepted.length === claim.evidencias.length;
-    const usable = refs.length > 0 && !missingRelation && !conflicting &&
-      isBoundedText(claim.justificativa, MAX_JUSTIFICATION_CHARS) &&
-      !containsInternalData(claim.justificativa, env) &&
-      (!allCitationsVerified || hasGroundedQuotes(claim.justificativa, ...accepted.map(proof => proof.excerpt)));
+    const credible = accepted.filter(proof => proof.qualidade !== 'fraca');
+    const support = credible.filter(proof => proof.relacao === 'apoia');
+    const opposition = credible.filter(proof => proof.relacao === 'contraria');
+    const missingRelation = claim.evidencias.some(proof => proof.qualidade !== 'fraca' &&
+      !USER_CONTENT.has(publisher(sources[proof.fonte - 1]?.dominio ?? '')) &&
+      ((proof.relacao === 'apoia' && !support.length) || (proof.relacao === 'contraria' && !opposition.length)));
+    const conflicting = support.some(a => opposition.some(b => a.excerpt === b.excerpt));
     let classificacao = 'inconclusiva';
     let justificativa = 'As fontes disponíveis não sustentam uma conclusão.';
-    if (usable) {
-      const credible = accepted.filter(proof => proof.qualidade !== 'fraca');
-      const support = credible.filter(proof => proof.relacao === 'apoia');
-      const opposition = credible.filter(proof => proof.relacao === 'contraria');
+    if (missingRelation) justificativa = 'Uma citação de apoio ou oposição não pôde ser conferida na fonte indicada.';
+    if (conflicting) justificativa = 'O mesmo trecho recebeu interpretações opostas.';
+    // A prosa gerada pode ser descartada sem invalidar as evidências
+    // verificadas. Cópias de instruções ou credenciais ainda bloqueiam
+    // o uso do resultado para esta afirmação.
+    if (credible.length && !missingRelation && !conflicting && !containsInternalData(claim.justificativa, env)) {
       const supports = corroboration(support, sources);
       const contradicts = corroboration(opposition, sources);
-      // Uma fonte primária pertinente ou fontes secundárias que se
-      // corroboram dão base a uma direção. Oposição credível sem corroboração
-      // mantém a afirmação em aberto.
+      // Uma fonte forte e direta pode bastar. Cobertura secundária comum
+      // precisa de corroboração. Oposição credível continua relevante.
       if (supports.length && contradicts.length) classificacao = 'mista';
       else if (supports.length && !opposition.length) classificacao = 'sustentada';
       else if (contradicts.length && !support.length) classificacao = 'contradita';
+      const explanation = accepted.length === claim.evidencias.length &&
+        isBoundedText(claim.justificativa, MAX_JUSTIFICATION_CHARS) &&
+        hasGroundedQuotes(claim.justificativa, ...credible.map(proof => proof.excerpt)) ? claim.justificativa.trim() : '';
       if (classificacao !== 'inconclusiva') {
         const cited = classificacao === 'mista' ? [supports[0], contradicts[0]] : [...supports, ...contradicts];
         // Inclua os trechos conferidos na justificativa pública. Mantenha
         // a explicação do modelo apenas se todas as suas citações passarem.
         const quotes = cited.map(proof => `“${proof.excerpt}”`).join(' ');
-        const explanation = allCitationsVerified ? claim.justificativa.trim() : '';
         justificativa = explanation && explanation.length + 1 + quotes.length <= MAX_JUSTIFICATION_CHARS
           ? `${explanation} ${quotes}` : quotes;
-      } else if (allCitationsVerified && !support.length && !opposition.length && credible.length) {
-        justificativa = claim.justificativa.trim();
+      } else if (support.length && opposition.length) {
+        justificativa = 'As fontes divergem e as evidências disponíveis não resolvem a divergência.';
+      } else if (!support.length && !opposition.length && explanation) {
+        justificativa = explanation;
       }
     }
     verified.set(key, { texto: original, classificacao, fontes: refs, justificativa });

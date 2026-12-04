@@ -54,9 +54,11 @@ O texto pode ter até 20.000 caracteres. A imagem deve ser PNG, JPEG ou WebP e t
 
 ### Verificação factual
 
-O Worker usa o conteúdo completo para priorizar até cinco afirmações literais. Pesquisa a principal de cada grupo em até duas buscas. Cada fonte oferece ao modelo título, domínio, trecho e data quando há uma data detectada. A Groq avalia pertinência, vigência e autoridade para a afirmação. O Worker exige um trecho literal da fonte indicada e usa os trechos conferidos na justificativa. O campo `fontes` indexa a lista de fontes do relatório a partir de 1.
+O Worker usa o conteúdo completo para priorizar até cinco afirmações literais. Em até duas buscas, a consulta usa uma passagem literal da afirmação principal do grupo, de preferência sem a resposta em disputa. O modelo recebe título, domínio, trecho e data quando disponível para avaliar pertinência, vigência e autoridade. O campo `fontes` indexa a lista de fontes a partir de 1.
 
-Uma conclusão direcional exige fonte primária pertinente ou duas secundárias com domínio e trechos distintos. Oposição credível sem corroboração deixa a afirmação inconclusiva. Apoio e oposição suficientes produzem classificação mista. A independência por domínio e trecho é uma aproximação. [Testes de metodologia](../../docs/relatorios_testes/metodologia_analise.md)
+O Worker tolera diferenças de espaços e de aspas ou hífens tipográficos. Partes separadas por reticências precisam ocorrer na mesma fonte, na ordem indicada. A justificativa mostra o trecho completo, e lacunas com números ou negações reconhecidas invalidam a citação.
+
+Uma fonte primária pertinente ou uma fonte secundária forte e direta pode sustentar a conclusão. Cobertura secundária comum precisa de duas fontes com domínios e trechos distintos. Postagens em plataformas sociais têm peso fraco quando a busca não identifica quem as publicou. Evidências suficientes em sentidos opostos produzem classificação mista. Oposição credível sem resolução mantém a afirmação inconclusiva. Consulta vazia e evidência insuficiente têm mensagens próprias. Falhas de recuperação seguem o fluxo de erro da API. [Testes de precisão factual](../../docs/relatorios_testes/precisao_factual.md)
 
 ### Indícios de geração por IA
 
