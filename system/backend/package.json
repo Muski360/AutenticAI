@@ -6,7 +6,8 @@
     "dev": "wrangler dev",
     "test": "node --test",
     "smoke": "node --env-file-if-exists=.env --env-file-if-exists=.env.local checks/smoke.js",
-    "check": "wrangler deploy --dry-run"
+    "check": "wrangler deploy --dry-run",
+    "deploy": "npm test && npm run check && wrangler deploy --keep-vars"
   },
   "devDependencies": {
     "wrangler": "^4.165.0"

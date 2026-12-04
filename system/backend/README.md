@@ -29,7 +29,9 @@ Para testar sem enviar e-mails reais, rode `npx supabase start` em `system/backe
 
 O Worker `autenticai-api` está em [autenticai-api.muski.workers.dev](https://autenticai-api.muski.workers.dev/health). As origens autorizadas são `https://autenticai-web.muski.workers.dev` e `chrome-extension://cneblicgbokemnhohbkepapiahgfnmgh`.
 
-Para publicar uma nova versão, execute `npm test` e `npm run check` em `system/backend/`. Aplique as migrações antes de publicar o Worker. Configure `GROQ_API_KEY`, `TAVILY_API_KEY`, `SUPABASE_SECRET_KEY` e `QUOTA_IP_SECRET` como segredos do Worker. Configure também `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e `ALLOWED_ORIGINS`, com os valores de produção. O histórico e a leitura do plano continuam usando o token do usuário com RLS. A chave de servidor atende à reserva de cotas e à ativação demonstrativa. Publique com `npx wrangler deploy`. [Configuração de segredos no Cloudflare](https://developers.cloudflare.com/workers/configuration/secrets/)
+Em `system/backend/`, rode `npm ci` para preparar as dependências e `npx wrangler login` se precisar autenticar. Execute `npm run deploy` para rodar os testes, verificar o empacotamento e publicar no Cloudflare. Se uma verificação falhar, o comando para antes da publicação. O Wrangler preserva as variáveis configuradas no painel. [Comando de publicação do Wrangler](https://developers.cloudflare.com/workers/wrangler/commands/workers/#deploy)
+
+Aplique eventuais migrações pendentes no Supabase antes da publicação. Configure `GROQ_API_KEY`, `TAVILY_API_KEY`, `SUPABASE_SECRET_KEY` e `QUOTA_IP_SECRET` como segredos do Worker. Configure também `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e `ALLOWED_ORIGINS` com os valores de produção. O histórico e a leitura do plano usam o token do usuário com RLS. A chave de servidor atende à reserva de cotas e à ativação demonstrativa. [Configuração de segredos no Cloudflare](https://developers.cloudflare.com/workers/configuration/secrets/)
 
 Se faltar uma chave de provedor, o pedido de análise retorna `503`.
 
