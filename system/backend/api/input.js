@@ -9,6 +9,15 @@ export class InputError extends Error {
   }
 }
 
+// A confiança começa pelo formato e tamanho. NUL e substitutos UTF-16 isolados
+// são aceitos pelo JSON do JavaScript, mas podem falhar ao gravar o JSON no
+// PostgreSQL. A validação preserva acentos, outros idiomas e quebras de linha
+// e não tenta inferir a intenção de quem escreveu o texto.
+export function isBoundedText(value, maximum) {
+  return typeof value === 'string' && value.length <= maximum && value.isWellFormed() &&
+    !value.includes('\0') && Boolean(value.trim());
+}
+
 export async function readInput(request) {
   const type = request.headers.get('content-type') ?? '';
   const isJson = /^application\/json(?:;|$)/i.test(type);
@@ -34,13 +43,16 @@ export async function readInput(request) {
   if (isJson) {
     const body = await payload.json().catch(() => null);
     const text = typeof body?.texto === 'string' ? body.texto.trim() : '';
-    if (!text || text.length > MAX_TEXT) throw new InputError('Envie um texto de 1 a 20.000 caracteres.');
+    if (!isBoundedText(text, MAX_TEXT)) throw new InputError('Envie um texto de 1 a 20.000 caracteres.');
     return { text, effort: body.esforco };
   }
   const form = await payload.formData().catch(() => null);
   const image = form?.get('imagem');
   if (!(image instanceof File) || !image.size) throw new InputError('Selecione uma imagem.');
   if (image.size > MAX_IMAGE) throw new InputError('A imagem deve ter até 5 MiB.', 413);
+  // Confira a assinatura antes de montar a URL de dados da Groq. O MIME de um
+  // formulário é controlado pelo cliente. Uma assinatura válida só indica o
+  // formato esperado. Pixels e metadados continuam sendo dados externos.
   const signature = new Uint8Array(await image.slice(0, 12).arrayBuffer());
   const matches = (bytes, offset = 0) => bytes.every((byte, index) => byte === signature[index + offset]);
   const valid = {

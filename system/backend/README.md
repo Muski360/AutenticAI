@@ -6,7 +6,7 @@ A API recebe texto ou print, pesquisa fontes com a Tavily e usa a Groq para veri
 
 Execute os comandos abaixo em `system/backend/`.
 
-1. Entre com `npx supabase login` e vincule o ambiente com `npx supabase link --project-ref REF_DO_PROJETO`. Para aplicar migrações pendentes ao projeto vinculado, rode `npx supabase db push --remote --dry-run` e depois `npx supabase db push --remote`. [Histórico](supabase/migrations/20261119000000_historico.sql) · [Planos e cotas](supabase/migrations/20261203000000_planos_e_cotas.sql) · [Configurações](supabase/migrations/20261203000100_configuracoes.sql) · [Indícios de IA](supabase/migrations/20261203000200_indicios_ia.sql)
+1. Para testar em ambiente isolado, rode `npx supabase start` com Docker ativo. O fluxo de análise revisado usa as RPCs da migração de reservas. [Histórico](supabase/migrations/20261119000000_historico.sql) · [Planos e cotas](supabase/migrations/20261203000000_planos_e_cotas.sql) · [Configurações](supabase/migrations/20261203000100_configuracoes.sql) · [Indícios de IA](supabase/migrations/20261203000200_indicios_ia.sql) · [Reservas](supabase/migrations/20261204000000_reservas_verificacao.sql)
 2. Configure o provedor Google no Supabase Auth com o ID e o segredo de um cliente OAuth do Google. Cadastre no Google a URL de callback mostrada pelo Supabase e autorize no Supabase a URL de retorno do cliente. [Guia de login Google](https://supabase.com/docs/guides/auth/social-login/auth-google)
 3. Use o Node.js 22 ou superior. Se você ainda não tem configuração local, copie [.env.example](.env.example) para `system/backend/.env` e preencha `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (uma chave de servidor `sb_secret_…`), `GROQ_API_KEY` e `TAVILY_API_KEY`. Gere um segredo aleatório para `QUOTA_IP_SECRET` e ajuste `ALLOWED_ORIGINS` com as origens web e da extensão, separadas por vírgula.
 4. Execute `npm ci` e `npm run dev`. A API local usa `http://localhost:8787`. Reinicie o Worker após alterar as chaves. Rode `npm test` para verificar o fluxo com respostas simuladas e `npm run check` para conferir o pacote do Worker.
@@ -15,7 +15,7 @@ O `system/backend/.env` fornece a configuração local para a API e os clientes.
 
 Com o Worker local em execução, use `npm run smoke` em outro terminal. O comando verifica saúde, CORS, rejeição de sessão ausente ou inválida e conexão com o Supabase. Ele também informa se os provedores Google e e-mail estão habilitados. [Relatórios de login](../../docs/relatorios_testes/login.md) · [Análise com Groq e Tavily](../../docs/relatorios_testes/groq_tavily.md)
 
-A análise usa `openai/gpt-oss-120b` por padrão. Um print exige uma chamada de transcrição adicional à Groq. A avaliação de indícios faz uma chamada estruturada em paralelo à verificação factual quando o texto tem pelo menos 60 palavras. Cada pesquisa básica da Tavily consome um crédito. Use as cotas gratuitas das duas contas, com a cobrança por uso da Tavily desativada. [Limites da Groq](https://console.groq.com/docs/rate-limits) · [Créditos da Tavily](https://docs.tavily.com/documentation/api-credits)
+A análise usa `openai/gpt-oss-120b` por padrão. Há uma chamada Groq para selecionar afirmações e outra para verificá-las quando houver fontes. Textos com pelo menos 60 palavras podem passar pela avaliação de indícios em paralelo. Prints exigem uma chamada de transcrição. O teto por análise é de quatro chamadas à Groq e duas buscas básicas de um crédito na Tavily. Conteúdo sem afirmações verificáveis pula a busca e a checagem factual. [Limites da Groq](https://console.groq.com/docs/rate-limits) · [Créditos da Tavily](https://docs.tavily.com/documentation/api-credits)
 
 ## Login por e-mail
 
@@ -32,6 +32,8 @@ O Worker `autenticai-api` está em [autenticai-api.muski.workers.dev](https://au
 Para publicar uma nova versão, execute `npm test` e `npm run check` em `system/backend/`. Aplique as migrações antes de publicar o Worker. Configure `GROQ_API_KEY`, `TAVILY_API_KEY`, `SUPABASE_SECRET_KEY` e `QUOTA_IP_SECRET` como segredos do Worker. Configure também `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` e `ALLOWED_ORIGINS`, com os valores de produção. O histórico e a leitura do plano continuam usando o token do usuário com RLS. A chave de servidor atende à reserva de cotas e à ativação demonstrativa. Publique com `npx wrangler deploy`. [Configuração de segredos no Cloudflare](https://developers.cloudflare.com/workers/configuration/secrets/)
 
 Se faltar uma chave de provedor, o pedido de análise retorna `503`.
+
+As RPCs de reserva e salvamento da versão anterior continuam disponíveis para reversão do Worker. Em uma transição com versões simultâneas, as admissões do Worker anterior seguem as regras antigas de cota e ficam fora do contador global novo.
 
 ## Rotas
 
@@ -50,22 +52,36 @@ As rotas de análise esperam o token de acesso do Supabase em `Authorization: Be
 
 O texto pode ter até 20.000 caracteres. A imagem deve ser PNG, JPEG ou WebP e ter até 5 MiB. O histórico guarda o texto analisado, as afirmações, os indícios de IA e as fontes. A imagem é processada durante a solicitação.
 
+### Verificação factual
+
+O Worker usa o conteúdo completo para priorizar até cinco afirmações literais. Pesquisa a principal de cada grupo em até duas buscas. Cada fonte oferece ao modelo título, domínio, trecho e data quando há uma data detectada. A Groq avalia pertinência, vigência e autoridade para a afirmação. O Worker exige um trecho literal da fonte indicada e usa os trechos conferidos na justificativa. O campo `fontes` indexa a lista de fontes do relatório a partir de 1.
+
+Uma conclusão direcional exige fonte primária pertinente ou duas secundárias com domínio e trechos distintos. Oposição credível sem corroboração deixa a afirmação inconclusiva. Apoio e oposição suficientes produzem classificação mista. A independência por domínio e trecho é uma aproximação. [Testes de metodologia](../../docs/relatorios_testes/metodologia_analise.md)
+
 ### Indícios de geração por IA
 
 `POST /analises` e `GET /analises/:id` incluem `analise_ia` com `pontuacao`, `conclusao` e `evidencias`. Cada evidência informa critério, sinal compatível, trecho original e explicação. O campo textual `indicios_ia` continua disponível para os clientes existentes. Registros anteriores têm `analise_ia: null`. A migração usa a mesma função de salvamento e as políticas de histórico por conta. [Migração de indícios de IA](supabase/migrations/20261203000200_indicios_ia.sql)
 
-A migração de indícios está aplicada no Supabase de produção e o Worker atualizado está publicado. Relatórios criados antes dessa atualização preservam o resultado original. Para obter a avaliação estruturada, envie o conteúdo em uma nova análise. A integração completa com os provedores em produção ainda precisa ser validada.
+A migração de indícios está aplicada no Supabase de produção e a API publicada inclui a avaliação estruturada. Relatórios criados antes dessa atualização preservam o resultado original. Para obter a avaliação estruturada, envie o conteúdo em uma nova análise. A validação de ponta a ponta com os provedores em produção segue pendente.
 
-O índice é a parcela dos critérios com evidência que apontam para IA, arredondada para um inteiro de 0 a 100. O modelo recebe instruções para considerar a função de cada passagem e descartar sinais explicados pelo gênero, época ou registro, como formalidade e grafia histórica. O Worker confere os trechos e as citações entre aspas nas explicações contra o conteúdo recebido. Conta uma evidência por critério, sem sobreposição de trechos. A pontuação exige pelo menos três critérios em duas famílias entre forma, léxico e discurso. Amostras insuficientes e falhas da avaliação retornam `pontuacao: null`. A avaliação pode ser concluída mesmo quando a pesquisa termina sem fontes. O índice é heurístico, sem calibração como probabilidade de autoria. [Relatório de validação](../../docs/relatorios_testes/indicio_IA.md) · [Estudo sobre viés linguístico](https://doi.org/10.1016/j.patter.2023.100779) · [Benchmark RAID](https://aclanthology.org/2024.acl-long.674/)
+O Worker confere a passagem literal e o trecho adicional quando o modelo propõe uma comparação. Evita sobreposição e conta no máximo uma evidência por critério. O índice de 0 a 100 resume o saldo de indícios de IA e de traços contextualizados, com o mesmo peso para as famílias forma, léxico e discurso. Critérios sem evidência contribuem zero ao saldo. A pontuação exige ao menos três critérios em duas famílias. Amostras insuficientes e falhas da avaliação retornam `pontuacao: null`. Resultados podem existir mesmo sem fontes da Tavily. A autoria permanece indeterminada. [Testes da revisão](../../docs/relatorios_testes/metodologia_analise.md) · [Validação anterior](../../docs/relatorios_testes/indicio_IA.md)
 
-Em cada afirmação, `fontes` lista as posições, a partir de 1, das fontes retornadas pela Tavily. Uma afirmação sem fonte associada fica inconclusiva.
+### Proteção contra prompt injection
+
+O Worker coloca as regras da tarefa na mensagem de sistema e envia texto, print, transcrição e fontes como dados externos. A integração usa respostas JSON com esquema estrito na Groq e valida o formato novamente no backend. Aspas, marcação e alguns caracteres invisíveis são escapados no JSON enviado à Groq, preservando o texto original do relatório. Os modelos operam sem ferramentas e recebem somente o contexto da análise atual.
+
+Uma transcrição ilegível retorna `422`. Uma resposta fora do esquema na transcrição, na seleção de afirmações ou na checagem factual retorna `502`. Se só a avaliação de indícios falhar, a API pode entregar a verificação factual com o índice indisponível. O Worker calcula a pontuação e redige a conclusão de indícios. O relatório contém trechos conferidos e bloqueia cópias literais de credenciais configuradas e sequências extensas dos prompts em campos gerados.
+
+A validação reduz o risco, e o julgamento semântico das evidências e a fidelidade da transcrição continuam dependentes do modelo. As proteções foram verificadas em ambiente local. [Relatório de testes](../../docs/relatorios_testes/prompt_injection.md) · [OWASP LLM01](https://genai.owasp.org/llm2026/llm012026-prompt-injection/) · [Saídas estruturadas na Groq](https://console.groq.com/docs/structured-outputs)
 
 ## Planos e cotas
 
-Contas sem um plano salvo entram no Gratuito. O Gratuito oferece três verificações por dia por conta e tem um limite compartilhado de 30 verificações por IP confiável do Cloudflare. O Worker armazena somente o HMAC desse IP. Quando a borda não fornece IP, vale a cota da conta. O Plus registra o consumo diário com verificações ilimitadas.
+Contas sem um plano salvo entram no Gratuito. O Gratuito oferece três verificações por dia por conta e tem um limite compartilhado de 30 verificações por IP confiável do Cloudflare. O Worker envia ao banco o HMAC desse IP. Quando a borda não fornece IP, vale a cota da conta. O Plus registra o consumo diário e segue sem cota comercial por conta.
 
 A migração de configurações registra novas ativações e agrega a utilização por conta. Os totais começam no primeiro consumo registrado. Assinaturas Plus anteriores à migração mantêm a data de ativação sem registro. Para novas ativações, a renovação segue o dia da ativação ou o último dia de um mês mais curto. [Migração de configurações](supabase/migrations/20261203000100_configuracoes.sql)
 
-A reserva ocorre em uma única transação antes dos provedores. Envios aceitos consomem cota mesmo se o provedor falhar ou se a análise for excluída. A cota reinicia à meia-noite no horário de Brasília. A API retorna `429` quando um limite diário é atingido.
+Cada conta pode ter uma análise ativa e iniciar uma tentativa a cada 10 segundos. O Worker usa `QUOTA_IP_SECRET` também para assinar o conteúdo por conta. Envio idêntico é bloqueado enquanto estiver ativo ou por 30 segundos após o sucesso. Limites técnicos retornam `429` com `Retry-After` quando houver prazo conhecido.
+
+A reserva ocorre antes dos provedores e expira em cinco minutos. Histórico e consumo da conta e da rede são confirmados juntos. A falha libera a reserva. Quando a checagem factual é salva com indícios indisponíveis, o relatório parcial confirma o consumo. A exclusão do histórico preserva o consumo já registrado. `ANALYSIS_DAILY_LIMIT` controla as admissões da API em ambos os planos. O padrão é 100 por dia de Brasília e `0` pausa novas análises. Falhas continuam contando no teto global porque podem ter custado chamadas ao provedor. [Testes de consumo](../../docs/relatorios_testes/consumo_api.md)
 
 O campo opcional `esforco` funciona em JSON e multipart e aceita `leve`, `medio`, `alto` ou `ultra`. Envios sem o campo usam `leve`. A API retorna `403` para esforços superiores no Gratuito. Todo esforço permitido usa o pipeline Light.

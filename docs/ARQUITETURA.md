@@ -39,15 +39,21 @@ O cadastro por e-mail envia um código de confirmação pelo Supabase. A pessoa 
 
 1. O usuário entra com Google ou e-mail e senha e seleciona o conteúdo na web, na extensão ou no Android.
 2. Web e Android aceitam texto digitado ou print escolhido. Por padrão, mostram uma prévia e pedem confirmação. A preferência da conta permite envio direto desses conteúdos. O Android também aceita captura autorizada pelo botão flutuante e sempre pede confirmação dessa imagem. A extensão extrai o texto da página ativa e pede confirmação.
-3. O Worker valida a sessão, a entrada e a permissão da conta antes de reservar a verificação. Para um print, a Groq transcreve a imagem com `qwen/qwen3.8-27b`. A Tavily faz uma busca básica com os primeiros 400 caracteres e retorna até cinco fontes. A Groq analisa o texto e os trechos retornados com `openai/gpt-oss-120b`.
-4. O resultado apresenta até cinco afirmações com justificativas e referências aos links da Tavily. Quando faltam evidências, o relatório informa a limitação ou classifica a afirmação como inconclusiva. Se um provedor falhar, a API retorna uma mensagem de erro.
+3. O Worker valida a sessão, a entrada e o plano antes de reservar a verificação. Para um print, a Groq transcreve a imagem em JSON com `qwen/qwen3.8-27b`. Um modelo seleciona até cinco afirmações do texto completo e as agrupa em até dois assuntos. O Worker confere se elas são literais e pesquisa a mais específica de cada grupo com a Tavily. Usa até cinco fontes, intercalando os resultados quando há duas buscas.
+4. Na etapa factual, a Groq recebe as afirmações selecionadas e os trechos das fontes com título, domínio e data quando disponível. O Worker confere a origem das citações e exige uma fonte primária pertinente ou duas secundárias que se corroborem para firmar uma direção. Oposição credível sem corroboração deixa a afirmação inconclusiva. Evidência suficiente nos dois sentidos produz classificação mista. Falhas só nos indícios permitem entregar a checagem factual com o índice indisponível.
 5. O histórico salva o texto enviado ou extraído da imagem, o resultado e as fontes, vinculados ao usuário. O print original não é armazenado permanentemente. Cada usuário pode consultar e excluir seus próprios registros.
 
-O envio depende de uma ação do usuário. O banco restringe o histórico à conta que criou o relatório. As cotas da Groq e da Tavily limitam a quantidade de análises. Uma busca pelos primeiros 400 caracteres pode deixar afirmações posteriores sem evidências.
+O envio depende de uma ação do usuário. O banco restringe o histórico à conta que criou o relatório. A busca prioriza os assuntos selecionados, e o conteúdo pode ter outras afirmações sem cobertura. O modelo estima pertinência, autoridade e vigência com os dados disponíveis. Domínios e trechos distintos ajudam a evitar contagem duplicada, com alcance limitado para identificar republicações e controle editorial comum. [Testes de metodologia](relatorios_testes/metodologia_analise.md)
 
 Os clientes aguardam até 135 segundos no envio da análise para acomodar a sequência de chamadas de um print. A consulta e a exclusão de histórico têm prazo de 25 segundos.
 
 Os modelos do histórico, dos planos e do consumo estão no [diagrama entidade-relacionamento](DER.md).
+
+### Limite de confiança das análises
+
+Cada chamada à Groq recebe uma instrução fixa do Worker e uma mensagem de dados com o texto estruturado ou a imagem anexada. As chaves da Groq e da Tavily seguem no cabeçalho de autenticação de cada provedor. O token da sessão, os dados da conta e o histórico ficam no fluxo com o Supabase. As chamadas têm destinos fixos e funcionam sem ferramentas que permitam ao modelo buscar dados ou executar ações.
+
+O Worker valida a saída JSON de cada etapa. O texto transcrito e as fontes da Tavily continuam sendo dados externos. O planejador aponta passagens para pesquisa, e apenas trechos conferidos no conteúdo podem virar consultas. A interpretação das relações e dos indícios continua sujeita a erros do modelo e à influência de conteúdo enganoso. [OWASP LLM01](https://genai.owasp.org/llm2026/llm012026-prompt-injection/) · [Relatório de segurança](relatorios_testes/prompt_injection.md)
 
 ## Android: botão flutuante e captura
 
@@ -82,13 +88,13 @@ A Groq examina sete critérios em três famílias.
 6. **Naturalidade.** Fluidez da escrita e variação de voz.
 7. **Contextualização.** Relação entre os detalhes narrados e a situação descrita.
 
-O Worker confere os trechos e as citações nas explicações com o texto original. Conta uma evidência por critério, sem sobreposição de trechos. A pontuação exige pelo menos 60 palavras e evidências em **três ou mais critérios de pelo menos duas famílias**.
+Cada evidência aponta uma passagem literal. O modelo cita uma segunda passagem quando a interpretação depender de comparação externa à primeira. O Worker confere as aspas nas passagens, escolhe um conjunto sem sobreposições que cubra mais famílias e critérios e descarta critérios com sinais opostos. Calcula o índice com pelo menos 60 palavras e evidências em **três ou mais critérios de pelo menos duas famílias**.
 
-O índice de 0 a 100% é a proporção de critérios com evidência que apontam para IA. Se dois de três critérios válidos apontam para IA, o índice é 67%. A porcentagem resume os sinais observados. A autoria continua incerta. Amostras insuficientes e falhas na avaliação retornam um resultado inconclusivo sem porcentagem. [Contrato da API e migração](../system/backend/README.md#indícios-de-geração-por-ia)
+Cada critério contribui com +1 para indício de IA, −1 para um traço contextualizado ou zero sem evidência aceita. O Worker divide o saldo de cada família pelo número total de critérios dela. A média das três famílias é convertida de −1 a +1 para a escala de 0 a 100, centrada em 50. A autoria continua indeterminada. Amostras insuficientes e falhas retornam um resultado inconclusivo sem porcentagem. [Contrato da API](../system/backend/README.md#indícios-de-geração-por-ia)
 
 Web e Android oferecem esforço Leve no Gratuito e seletores demonstrativos Médio, Alto e Ultra no Plus. Todos usam o pipeline Light com a mesma busca e os mesmos modelos. Uma implementação de maior profundidade para os níveis superiores é uma proposta futura.
 
-O Worker valida o plano e reserva a cota em uma transação no Supabase antes de chamar os provedores. O Gratuito permite três verificações por conta a cada dia e tem um limite compartilhado de 30 por IP confiável do Cloudflare, pseudonimizado com HMAC. Na ausência desse IP, aplica-se a cota da conta. O Plus tem verificações ilimitadas. A contagem reinicia à meia-noite em Brasília e permanece após falha do provedor ou exclusão da análise. [Planos e cotas](../system/backend/README.md#planos-e-cotas)
+Antes dos provedores, o Supabase admite a análise em uma transação que considera plano, frequência, concorrência, duplicatas e capacidade diária do serviço. O Gratuito inclui três verificações diárias por conta e compartilha um teto de 30 por IP confiável do Cloudflare, pseudonimizado com HMAC. O Plus segue sem cota comercial por conta. Um salvamento bem-sucedido confirma o consumo da conta e da rede. Em caso de falha, a retenção é liberada ou expira, e a tentativa continua contando para o teto global. [Planos e cotas](../system/backend/README.md#planos-e-cotas)
 
 Web e Android oferecem checkout PIX demonstrativo para contas autenticadas. A extensão abre o checkout web em uma nova aba, onde a pessoa deve entrar com a mesma conta. O Worker habilita a ativação pelo modo demonstrativo. O QR Code é ilustrativo e a ativação não envolve cobrança.
 
@@ -98,7 +104,7 @@ Na web e no Android, o menu da conta reúne Geral, Conta, Faturamento e Utiliza�
 
 O faturamento é demonstrativo. A API calcula a próxima renovação mensal a partir da data de ativação, usando o último dia em meses mais curtos e o horário de Brasília. Ativações anteriores sem data registrada aparecem como **Sem registro**.
 
-A utilização soma as verificações aceitas por conta hoje, no mês e no total. A contagem inclui reservas cujo processamento falhou e independe da exclusão do histórico. Os dados começam no primeiro consumo registrado, e os períodos seguem o horário de Brasília. [Rotas e cotas](../system/backend/README.md#planos-e-cotas)
+A utilização soma o consumo confirmado por conta hoje, no mês e no total, independentemente da exclusão do histórico. Os consumos registrados antes da revisão preservam o valor histórico. Os períodos seguem o horário de Brasília. [Rotas e cotas](../system/backend/README.md#planos-e-cotas)
 
 ## Referências técnicas
 

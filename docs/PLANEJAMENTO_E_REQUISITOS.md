@@ -13,7 +13,7 @@ Verificar informações encontradas na internet pode exigir tempo e consultas a 
 | RF03 | Solicitar a análise do texto da página ativa pela extensão Chrome. |
 | RF04 | Usar um botão flutuante no Android para iniciar a captura, após as permissões necessárias. |
 | RF05 | Revisar e confirmar o conteúdo antes de enviá-lo para análise, com opção de envio direto de texto ou print escolhido na web e no Android. |
-| RF06 | Analisar afirmações com a Groq e apresentar justificativas com fontes encontradas pela Tavily. |
+| RF06 | Priorizar afirmações de todo o conteúdo, pesquisar fontes com a Tavily e apresentar conclusões e justificativas vinculadas às evidências conferidas. |
 | RF07 | Apresentar indícios de IA separadamente. Na web e no Android, incluir conclusão, trechos, explicações, possíveis sinais de escrita humana e pontuação heurística quando houver evidências suficientes. |
 | RF08 | Consultar e excluir as próprias análises no histórico. |
 | RF09 | Informar processamento, falha, falta de evidências e permissões negadas. |
@@ -33,7 +33,8 @@ Quando possível, classificar afirmações como **sustentadas, contraditas, com 
 | RNF03 | Salvar texto, resultado e fontes; não guardar o print original permanentemente. |
 | RNF04 | Manter interfaces legíveis, responsivas e acessíveis por teclado ou toque. |
 | RNF05 | Tratar erros de conexão, limites do provedor e indisponibilidade de fontes com mensagens claras. |
-| RNF06 | Validar a cota de forma atômica antes das chamadas aos provedores e manter o consumo independente do histórico. |
+| RNF06 | Reservar a capacidade em transação antes dos provedores, conter concorrência e repetições e liberar a cota comercial em caso de falha. Confirmar o consumo da conta no salvamento. |
+| RNF07 | Separar as instruções da análise dos dados externos, validar as respostas dos provedores no backend e calcular o índice de indícios a partir das evidências aceitas. |
 
 ## Tecnologias e entregas
 
@@ -50,11 +51,11 @@ O processamento disponível é o **Light (Leve)**. Na web e no Android, Médio, 
 | Benefício | Gratuito | Plus |
 |---|---|---|
 | Preço | R$ 0 | R$ 20/mês |
-| Verificações | 3 por dia | Ilimitadas |
+| Cota de verificações por conta | 3 por dia | Sem cota comercial |
 | Verificação de informações e indícios de IA | Sim | Sim |
 | Esforços disponíveis | Leve | Leve, Médio, Alto e Ultra demonstrativos |
 
-O checkout é uma simulação sem cobrança. A extensão abre o checkout web em outra aba. As regras de cota e ativação estão no [guia do backend](../system/backend/README.md#planos-e-cotas).
+O checkout é uma simulação sem cobrança. A extensão abre o checkout web em outra aba. Ambos os planos seguem os limites técnicos de frequência, concorrência e capacidade do serviço. [Regras de cota e ativação](../system/backend/README.md#planos-e-cotas)
 
 ## Critérios de conclusão
 

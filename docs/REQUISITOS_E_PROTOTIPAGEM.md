@@ -20,7 +20,7 @@ flowchart TD
     S --> Q[Validar plano e reservar cota]
     F -->|Confirmar| Q[Validar plano e reservar cota]
     F -->|Cancelar| B
-    Q -->|Permitido| G[Pesquisar com Tavily e analisar com Groq]
+    Q -->|Permitido| G[Priorizar afirmações, pesquisar fontes e verificar]
     Q -->|Limite atingido| H
     G --> H[Mostrar resultado ou erro]
     H --> I[Consultar ou excluir no histórico]
@@ -47,9 +47,9 @@ Para simular o upgrade, o usuário autenticado abre o checkout na web ou no Andr
 ## Estados e falhas
 
 - **Processando:** indicar que a análise está em andamento, sem prometer tempo de resposta.
-- **Inconclusivo:** explicar quando não houver evidências suficientes ou fontes disponíveis.
+- **Inconclusivo:** explicar quando não houver afirmações verificáveis ou faltarem evidências, fontes ou citações que possam ser conferidas.
 - **Falha de análise ou conexão:** informar o problema e permitir nova tentativa, preservando a entrada quando possível.
+- **Limite de análise:** exibir a mensagem da API sobre envios repetidos, análises em andamento ou cotas.
 - **Permissão negada ou tela protegida:** explicar a restrição; não capturar nem enviar conteúdo sem autorização.
-- **Sem texto verificável:** informar que não foram encontradas afirmações analisáveis, sem inventar uma classificação.
 
 O protótipo atual inclui uma opção de link e resultados fictícios da interface anterior. Os fluxos acima definem as entradas do projeto.

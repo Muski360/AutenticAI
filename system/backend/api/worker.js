@@ -9,12 +9,32 @@ const LOGIN_PROVIDERS = ['google', 'email'];
 const EFFORTS = ['leve', 'medio', 'alto', 'ultra'];
 const DAILY_LIMIT = 3;
 const DAILY_IP_LIMIT = 30;
+const DEFAULT_GLOBAL_LIMIT = '100';
+const RETRY_MESSAGES = {
+  conta: `Você atingiu o limite de ${DAILY_LIMIT} verificações do plano Gratuito hoje.`,
+  ip: 'O limite diário de verificações desta rede foi atingido.',
+  global: 'O limite diário de análises do serviço foi atingido. Tente novamente mais tarde.',
+  ocupada: 'Sua conta já tem uma análise em andamento. Aguarde a conclusão.',
+  duplicada: 'Este conteúdo foi enviado há instantes. Aguarde o resultado ou consulte o histórico.',
+  frequencia: 'Aguarde alguns segundos antes de iniciar outra análise.',
+};
 
-async function hashIp(ip, secret) {
+async function hmac(key, bytes) {
+  const hash = await crypto.subtle.sign('HMAC', key, bytes);
+  return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function reservationHashes(secret, userId, input, ip) {
   const encoder = new TextEncoder();
   const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  const hash = await crypto.subtle.sign('HMAC', key, encoder.encode(ip));
-  return Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+  // Uma assinatura com a conta e o tipo separa o conteúdo do hash de IP
+  // já utilizado. Somente as assinaturas saem para a RPC de controle.
+  const prefix = `analise:${userId}:${input.image?.type ?? 'texto'}:`;
+  const bytes = input.image ? await new Blob([prefix, input.image]).arrayBuffer() : encoder.encode(prefix + input.text);
+  return {
+    p_impressao: await hmac(key, bytes),
+    p_ip_hash: ip ? await hmac(key, encoder.encode(ip)) : null,
+  };
 }
 
 export default {
@@ -82,6 +102,11 @@ export default {
         ...options.headers,
       },
     });
+    const postRpc = (name, body, privileged = false) => supabase(`/rest/v1/rpc/${name}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    }, privileged);
     try {
       const session = await supabase('/auth/v1/user');
       if ([401, 403].includes(session.status)) return fail('Sessão inválida ou expirada.', 401);
@@ -127,33 +152,50 @@ export default {
       if (postingAnalysis) {
         const { effort = 'leve', ...input } = await readInput(request);
         if (!EFFORTS.includes(effort)) return fail('Nível de esforço inválido.', 400);
+        const globalLimit = env.ANALYSIS_DAILY_LIMIT?.trim() || DEFAULT_GLOBAL_LIMIT;
+        const secret = env.QUOTA_IP_SECRET;
+        if (!secret?.trim() || !/^\d+$/.test(globalLimit) || Number(globalLimit) > 2_147_483_647) {
+          return fail('O serviço de cotas ainda precisa ser configurado.', 503);
+        }
         const ip = request.cf && request.headers.get('cf-connecting-ip');
-        if (ip && !env.QUOTA_IP_SECRET?.trim()) return fail('O serviço de cotas ainda precisa ser configurado.', 503);
-        const reservation = await supabase('/rest/v1/rpc/reservar_verificacao', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({
+        const hashes = await reservationHashes(secret, userId, input, ip);
+        const p_reserva = crypto.randomUUID();
+        try {
+          const reservation = await postRpc('reservar_verificacao', {
+            ...hashes, p_reserva,
             p_usuario: userId,
-            p_ip_hash: ip ? await hashIp(ip, env.QUOTA_IP_SECRET) : null,
             p_exige_plus: effort !== 'leve',
             p_limite_conta: DAILY_LIMIT,
             p_limite_ip: DAILY_IP_LIMIT,
-          }),
-        }, true);
-        if (!reservation.ok) return fail('Não foi possível validar a cota diária.', 502);
-        const result = await reservation.json();
-        if (result === 'plano') return fail('Você precisa do plano pago para isso.', 403);
-        if (result === 'conta') return fail(`Você atingiu o limite de ${DAILY_LIMIT} verificações do plano Gratuito hoje.`, 429);
-        if (result === 'ip') return fail('O limite diário de verificações desta rede foi atingido.', 429);
-        if (result !== 'ok') return fail('Não foi possível validar a cota diária.', 502);
-        const report = await analyze(env, input);
-        const saved = await supabase('/rest/v1/rpc/salvar_analise', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ relatorio: report }),
-        });
-        if (!saved.ok) return fail('Não foi possível salvar a análise.', 502);
-        return json({ id: await saved.json(), ...report }, 201);
+            p_limite_global: Number(globalLimit),
+          }, true);
+          if (!reservation.ok) throw new ProviderError('Não foi possível validar a cota diária.');
+          const { resultado, repetir_em } = await reservation.json() ?? {};
+          if (resultado === 'plano') return fail('Você precisa do plano pago para isso.', 403);
+          if (Object.hasOwn(RETRY_MESSAGES, resultado)) {
+            const retry = Number.isInteger(repetir_em) && repetir_em > 0
+              ? { 'retry-after': String(repetir_em), 'access-control-expose-headers': 'Retry-After' }
+              : undefined;
+            return fail(RETRY_MESSAGES[resultado], 429, retry);
+          }
+          if (resultado !== 'ok') throw new ProviderError('Não foi possível validar a cota diária.');
+          const report = await analyze(env, input);
+          const saved = await postRpc('salvar_analise', { relatorio: report, p_reserva });
+          const id = saved.ok ? await saved.json() : null;
+          if (typeof id !== 'string' || !UUID.test(id)) throw new ProviderError('Não foi possível salvar a análise.');
+          return json({ id, ...report }, 201);
+        } catch (error) {
+          // Use o ID gerado antes da reserva para cobrir respostas perdidas.
+          // Se o salvamento já confirmou no banco, o estorno não faz efeito.
+          // Se a RPC de estorno estiver indisponível, a retenção expira sozinha.
+          try {
+            const release = await postRpc('estornar_verificacao', { p_reserva }, true);
+            if (!release.ok) console.warn('Não foi possível liberar a reserva de análise.');
+          } catch {
+            console.warn('Não foi possível liberar a reserva de análise.');
+          }
+          throw error;
+        }
       }
 
       const params = new URLSearchParams();
