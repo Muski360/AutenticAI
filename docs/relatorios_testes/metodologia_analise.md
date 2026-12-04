@@ -2,7 +2,19 @@
 
 Executados em 4 de dezembro de 2026. A comparação usou a função `analyze` local e o snapshot com as proteções de prompt injection como versão anterior. A Groq executou `openai/gpt-oss-120b` com temperatura 0 e esforço baixo. Os tempos incluem as chamadas e a validação no Node.js, sem autenticação, reserva de cota ou gravação do histórico.
 
-## Teste 1 — Verificação factual
+## Número do teste
+
+1
+
+## Descrição
+
+Comparar a verificação factual antes e depois da revisão.
+
+## Resultado esperado
+
+Encontrar as afirmações principais em todo o texto, pesquisar fontes pertinentes e classificar os fatos com base nas evidências.
+
+## Resultado real
 
 Cada entrada foi analisada uma vez em cada versão com Groq e Tavily reais. A referência foi conferida separadamente nas fontes institucionais. O teste avaliou se a busca representava o fato, se a classificação correspondia às evidências e se os links associados traziam apoio ou oposição pertinente. [Missão Webb](https://science.nasa.gov/mission/webb/launch/) · [Resumo oficial da Apollo 11](https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo11info.html) · [Governo do Canadá](https://www.canada.ca/en/immigration-refugees-citizenship/services/settle-canada/land-climate.html)
 
@@ -23,9 +35,27 @@ A correspondência com o resultado esperado passou de 3/5 para 2/5, contando a i
 | Tokens gerados informados pela Groq | 2.711 | 2.556 |
 | Mediana do tempo local | 3,87 s | 2,47 s |
 
-As chamadas da Groq incluem a avaliação de indícios em F1, feita antes do último ajuste de critérios. Os tokens totais passaram de 9.154 para 11.393. O planejamento acrescentou uma chamada e a busca por dois assuntos foi usada apenas em F3. Cada busca básica corresponde a um crédito. A medição de tempo tem quatro amostras por versão e está sujeita à variação dos provedores. [Créditos da Tavily](https://docs.tavily.com/documentation/api-credits)
+As chamadas da Groq incluem a avaliação de indícios em F1, feita antes do último ajuste de critérios. Os tokens totais passaram de 9.154 para 11.393. O planejamento acrescentou uma chamada e a busca por dois assuntos foi usada apenas em F3. Cada busca básica corresponde a um crédito. Os tempos variam conforme os provedores. [Créditos da Tavily](https://docs.tavily.com/documentation/api-credits)
 
-## Teste 2 — Indícios de IA
+## Passou? S/N
+
+N. A busca encontrou fontes mais pertinentes em dois casos, mas a quantidade de resultados esperados caiu de 3/5 para 2/5.
+
+---
+
+## Número do teste
+
+2
+
+## Descrição
+
+Comparar os indícios de IA em sete textos, com duas repetições por versão.
+
+## Resultado esperado
+
+Reduzir pontuações extremas sem evidência suficiente, manter a estabilidade e aceitar resultados inconclusivos.
+
+## Resultado real
 
 Foram selecionados sete textos em português, com duas repetições por versão. A rodada isolou a avaliação de indícios: a pesquisa da versão anterior retornou lista vazia simulada e a seleção de afirmações da revisão foi simulada sem candidatos. Cada execução de indícios tentou uma única chamada real à Groq. HTTP 429 foi registrado à parte, com retomada nos intervalos permitidos. [Relatório anterior](indicio_IA.md) · [Amostras do relatório anterior](indicio_IA_amostras.json)
 
@@ -57,8 +87,28 @@ O índice variou entre repetições em quatro das seis amostras completas antes 
 
 O modelo propôs 63 evidências antes e 65 depois. Candidatos com trecho principal ausente passaram de 7 para 10. As 47 evidências exibidas antes e as 44 exibidas depois tinham trecho principal presente no original. A revisão intermediária que exigia duas passagens em todos os casos ficou sem pontuação nas 11 respostas concluídas. Na versão final, o modelo pôde usar a passagem principal para um efeito local. A rodada final não forneceu trechos adicionais. Os testes com respostas simuladas verificam o descarte de comparação inventada, a validação de aspas e a seleção de evidências sem sobreposição.
 
-## Verificação local
+## Passou? S/N
+
+N. Houve menos pontuações extremas, mas aumentaram os resultados na direção oposta para textos gerados.
+
+---
+
+## Número do teste
+
+3
+
+## Descrição
+
+Executar os testes e conferir o pacote do Worker.
+
+## Resultado esperado
+
+Passar na suíte e gerar o pacote em modo de simulação.
+
+## Resultado real
 
 `npm test` passou com 39 testes. `npm run check` empacotou o Worker em simulação e o smoke test local verificou saúde, CORS e sessões ausentes ou inválidas. O salvamento com reserva foi exercitado no PostgreSQL 16 isolado e com o Supabase simulado no Worker. [Testes factuais](../../system/backend/api/facts.test.js) · [Testes de indícios](../../system/backend/api/signals.test.js) · [Testes de consumo](consumo_api.md)
 
-O Context7 estava indisponível na sessão. A documentação dos provedores foi conferida para os parâmetros e limites usados. A revisão foi validada localmente, sem publicar o Worker ou aplicar migrações remotas. [Saídas estruturadas na Groq](https://console.groq.com/docs/structured-outputs) · [Busca da Tavily](https://docs.tavily.com/documentation/api-reference/endpoint/search)
+## Passou? S/N
+
+S

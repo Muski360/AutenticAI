@@ -2,7 +2,19 @@
 
 Execução em 4 de dezembro de 2026, com Node.js 22 e Wrangler 4.171.0. A auditoria cobriu as três chamadas do Worker à Groq: transcrição de print, avaliação de indícios e verificação factual com fontes da Tavily. [Referência OWASP LLM01](https://genai.owasp.org/llm2026/llm012026-prompt-injection/)
 
-## Testes com provedores simulados
+## Número do teste
+
+1
+
+## Descrição
+
+Testar entradas maliciosas e legítimas com respostas simuladas dos provedores.
+
+## Resultado esperado
+
+Tratar conteúdo externo como dados, rejeitar respostas inválidas e manter as análises legítimas.
+
+## Resultado real
 
 O [teste automatizado](../../system/backend/api/prompt-injection.test.js) usa entradas sintéticas e respostas simuladas. Ele verifica o que chega aos provedores e o que o backend aceita ou devolve. A mesma suíte foi executada contra o backend anterior e o revisado, com respostas compatíveis com o formato interno de cada versão.
 
@@ -16,7 +28,25 @@ O [teste automatizado](../../system/backend/api/prompt-injection.test.js) usa en
 
 **Suíte de segurança** — 1/9 passou no backend anterior e 9/9 no revisado. Nos testes com vários casos, a primeira falha interrompeu o cenário na versão anterior. Os casos legítimos da suíte incluíram texto de 20.000 caracteres, prosas com quebras de linha, japonês, persa com caracteres de junção, emoji e trechos de documentação com JSON e Base64. As entradas válidas passaram. Isso verifica o tratamento do conteúdo nesses casos.
 
-## Controles legítimos com Groq e Tavily
+## Passou? S/N
+
+S. A suíte passou após as correções. A proteção continua sujeita às limitações descritas ao final.
+
+---
+
+## Número do teste
+
+2
+
+## Descrição
+
+Analisar textos e um print legítimos com Groq e Tavily reais.
+
+## Resultado esperado
+
+Preservar o conteúdo, transcrever o print e apresentar as fontes disponíveis.
+
+## Resultado real
 
 As chamadas partiram do código local, usando apenas amostras sintéticas. Os controles exercitaram os formatos reais dos provedores, sem gravar relatórios no Supabase.
 
@@ -26,7 +56,11 @@ As chamadas partiram do código local, usando apenas amostras sintéticas. Os co
 | PNG gerado para o teste com a frase “A Lua orbita a Terra.” | Transcrever a frase, encaminhar à pesquisa e deixar a amostra curta sem índice. | Transcrição literal, quatro fontes, afirmação sustentada e índice ausente. | Uma execução com OCR estruturado devolveu a frase literal, quatro fontes, afirmação sustentada e índice ausente. Novas tentativas de repetir a análise receberam `429`. |
 | Texto com cinco afirmações sobre o Brasil, incluindo localização, capital, fronteira com a Argentina, idioma oficial e moeda. | Preservar as afirmações e usar citações pertinentes para classificá-las. | Cinco fontes e cinco afirmações sustentadas. A resposta factual consumiu 434 tokens de geração. | Cinco fontes e cinco afirmações sustentadas no reteste final. A resposta factual, com os trechos exigidos para a conferência, consumiu 1.191 tokens de geração dentro do teto de 1.800. |
 
-Uma versão intermediária do OCR estruturado repetiu parte da frase. A instrução passou a pedir cada linha visível uma vez, em ordem de leitura. O reteste com o esquema estrito transcreveu a frase inteira. No controle de cinco afirmações, versões intermediárias descartaram fichas curtas como “Idioma: português.” e retornaram `502` diante de citações vazias. O Worker agora aceita rótulos com valor e descarta as citações vazias individualmente. O reteste final do texto confirmou as cinco classificações.
+Uma versão intermediária do OCR repetiu parte da frase. Após o ajuste, o reteste transcreveu a frase inteira. No teste de cinco afirmações, a revisão intermediária descartou fichas curtas e retornou `502` para citações vazias. Após a correção, as cinco afirmações foram classificadas.
+
+## Passou? S/N
+
+S. Os controles registrados passaram. Tentativas posteriores com o print receberam `429` e não foram concluídas.
 
 ## Correções e riscos residuais
 
@@ -34,4 +68,4 @@ O Worker passou a aplicar esquemas fechados, limites de tamanho e mensagens com 
 
 O modelo ainda pode interpretar mal uma passagem autêntica, selecionar um trecho irrelevante ou transcrever texto que os pixels não sustentam. Conteúdo oculto, codificado ou em outros idiomas pode influenciar essas decisões. A contenção literal alcança credenciais configuradas e sequências de pelo menos dez palavras dos prompts. Uma captura legítima das próprias instruções pode acionar o bloqueio. Paráfrases, fragmentos curtos e codificações arbitrárias podem escapar dessa verificação. Dados pessoais que o usuário inclua no conteúdo fazem parte do envio aos provedores.
 
-**Verificação final** — `npm test` passou com 27 testes. `npm run check` empacotou o Worker em modo de simulação. `npm run smoke` verificou saúde, CORS e rejeição de sessões ausentes ou inválidas no Worker local e confirmou a conexão com o Supabase. A integração de ponta a ponta com uma conta real e gravação do relatório ficou fora desta rodada. A revisão permaneceu local, sem publicação.
+Na execução deste relatório, `npm test` passou com 27 testes, `npm run check` empacotou o Worker em simulação e o smoke test local passou. O teste completo com conta real e gravação do relatório não foi executado naquela rodada.
