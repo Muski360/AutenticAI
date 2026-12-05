@@ -35,11 +35,11 @@ test('pesquisa o fato sem o resultado em disputa e limita as buscas a dois assun
     const data = JSON.parse(request.messages[1].content);
     if (name === 'analise_ia') return completion({ amostra_avaliavel: false, evidencias: [] });
     if (name === 'afirmacoes') {
-      assert.equal(data.texto, text);
+      assert.equal(data.frases.join(' '), text.replace(/\s+/gu, ' '));
       return completion({ afirmacoes: [
-        { texto: claim, grupo: 1, consulta: 'O observatório abriu' },
-        { texto: second, grupo: 2, consulta: 'Palavras inventadas para a consulta.' },
-        { texto: 'Afirmação que não ocorre no original.', grupo: 2, consulta: null },
+        { frase: data.frases.indexOf(claim) + 1, texto: claim, grupo: 1, consulta: 'O observatório abriu' },
+        { frase: data.frases.indexOf(second) + 1, texto: second, grupo: 2, consulta: 'Palavras inventadas para a consulta.' },
+        { frase: 999, texto: 'Afirmação que não ocorre no original.', grupo: 2, consulta: null },
       ] });
     }
     factInput = data;
@@ -59,14 +59,40 @@ test('pesquisa o fato sem o resultado em disputa e limita as buscas a dois assun
 });
 
 test('uma amostra sem afirmação verificável não consome busca nem checagem factual', async t => {
+  let result = { afirmacoes: [] };
   const mocked = t.mock.method(globalThis, 'fetch', async (url, { body }) => {
     assert.equal(new URL(url).hostname, 'api.groq.com');
     assert.equal(JSON.parse(body).response_format.json_schema.name, 'afirmacoes');
-    return completion({ afirmacoes: [] });
+    return completion(result);
   });
   const report = await analyze(env, { text: 'Que lugar bonito!' });
   assert.deepEqual(report.afirmacoes, []);
   assert.equal(mocked.mock.callCount(), 1);
+
+  result = { afirmacoes: [{ frase: 1, texto: 'Existe vida em Marte', grupo: 1, consulta: null }] };
+  const question = await analyze(env, { text: 'Existe vida em Marte? Mostre o céu.' });
+  assert.deepEqual(question.afirmacoes, []);
+  assert.equal(mocked.mock.callCount(), 2);
+});
+
+test('recupera a frase apontada sem pesquisar a paráfrase e trata seleções inválidas como falha', async t => {
+  let frase = 2;
+  const mock = t.mock.method(globalThis, 'fetch', async (url, { body }) => {
+    const request = JSON.parse(body);
+    if (new URL(url).hostname === 'api.tavily.com') {
+      assert.equal(request.query, second);
+      return Response.json({ results: [] });
+    }
+    assert.equal(request.response_format.json_schema.name, 'afirmacoes');
+    return completion({ afirmacoes: [{ frase, texto: 'Ela possui dois pisos.', grupo: 1, consulta: 'possui dois pisos' }] });
+  });
+  const { afirmacoes } = await analyze(env, { text: `${claim} ${second}` });
+  assert.equal(afirmacoes[0].texto, second);
+  assert.equal(afirmacoes[0].classificacao, 'inconclusiva');
+  assert.equal(mock.mock.callCount(), 2);
+  frase = 3;
+  await assert.rejects(analyze(env, { text: `${claim} ${second}` }), { status: 502 });
+  assert.equal(mock.mock.callCount(), 3);
 });
 
 test('aceita uma fonte forte e exige corroboração para cobertura secundária comum', async t => {
@@ -84,7 +110,7 @@ test('aceita uma fonte forte e exige corroboração para cobertura secundária c
       return Response.json({ results: urls.map((domain, i) => ({ url: `https://${domain}/`, content: texts[i] })) });
     }
     if (JSON.parse(body).response_format.json_schema.name === 'afirmacoes') {
-      return completion({ afirmacoes: [{ texto: claim, grupo: 1, consulta: null }] });
+      return completion({ afirmacoes: [{ frase: 1, texto: claim, grupo: 1, consulta: null }] });
     }
     return completion({ afirmacoes: [{ texto: claim, justificativa: 'Os documentos registram a abertura.', evidencias: proofs }] });
   });
@@ -122,7 +148,7 @@ test('aguarda as buscas pendentes antes de propagar o limite da Tavily', async t
     if (new URL(url).hostname === 'api.groq.com') {
       assert.equal(JSON.parse(body).response_format.json_schema.name, 'afirmacoes');
       return completion({ afirmacoes: [
-        { texto: claim, grupo: 1, consulta: null }, { texto: second, grupo: 2, consulta: null },
+        { frase: 1, texto: claim, grupo: 1, consulta: null }, { frase: 2, texto: second, grupo: 2, consulta: null },
       ] });
     }
     if (JSON.parse(body).query === claim) return new Response(null, { status: 429, headers: { 'retry-after': '35' } });
@@ -144,14 +170,14 @@ test('aguarda as buscas pendentes antes de propagar o limite da Tavily', async t
 });
 
 test('recupera a citação original com tipografia equivalente e lacunas verificadas', async t => {
-  const original = 'O observatório “Aurora” abriu no fim do ano de 2022. A equipe publicou a ata. A direção não fechou a sala.';
+  const original = 'O observatório “Aurora” abriu no fim do ano de 2022. A equipe publicou a ata. A direção não fechou a sala. “A inauguração ocorreu no inverno”, afirmou a direção.';
   let excerpt = 'O observato\u0301rio "Aurora" abriu […] de\u00a02022.';
   t.mock.method(globalThis, 'fetch', async (url, { body }) => {
     if (new URL(url).hostname === 'api.tavily.com') {
       return Response.json({ results: [{ url: 'https://fonte.example/', content: original }] });
     }
     if (JSON.parse(body).response_format.json_schema.name === 'afirmacoes') {
-      return completion({ afirmacoes: [{ texto: claim, grupo: 1, consulta: null }] });
+      return completion({ afirmacoes: [{ frase: 1, texto: claim, grupo: 1, consulta: null }] });
     }
     return completion({ afirmacoes: [{
       texto: claim,
@@ -162,6 +188,10 @@ test('recupera a citação original com tipografia equivalente e lacunas verific
   const anchored = (await analyze(env, { text: claim })).afirmacoes[0];
   assert.equal(anchored.classificacao, 'sustentada');
   assert.equal(anchored.justificativa, '“O observatório “Aurora” abriu no fim do ano de 2022.”');
+  excerpt = 'A inauguração ocorreu no inverno.';
+  const speech = (await analyze(env, { text: claim })).afirmacoes[0];
+  assert.equal(speech.classificacao, 'sustentada');
+  assert.equal(speech.justificativa, '“A inauguração ocorreu no inverno”');
 
   for (excerpt of [
     'O observatório abriu […] no fim do ano de 2022.',
@@ -184,10 +214,12 @@ test('distingue busca vazia de falha na recuperação das fontes', async t => {
       return unavailable ? new Response(null, { status: 503 }) : Response.json({ results: [] });
     }
     assert.equal(JSON.parse(body).response_format.json_schema.name, 'afirmacoes');
-    return completion({ afirmacoes: [{ texto: claim, grupo: 1, consulta: null }] });
+    return completion({ afirmacoes: [{ frase: 1, texto: claim, grupo: 1, consulta: null }] });
   });
   const empty = await analyze(env, { text: claim });
   assert.deepEqual(empty.fontes, []);
+  assert.equal(empty.afirmacoes[0].texto, claim);
+  assert.equal(empty.afirmacoes[0].classificacao, 'inconclusiva');
   assert.match(empty.limitacao, /não retornou fontes/);
   unavailable = true;
   await assert.rejects(analyze(env, { text: claim }), /A Tavily não conseguiu pesquisar fontes/);

@@ -103,16 +103,27 @@ test('um contraste longo não elimina um conjunto melhor de evidências independ
   assert.equal(analise_ia.pontuacao, 56);
 });
 
-test('aceita efeito local sem contraponto externo e confere as aspas no próprio trecho', async t => {
-  let items = proposals.slice(0, 3).map(item => ({ ...item, comparacao: null }));
+test('confere as aspas nas duas passagens usadas como evidência', async t => {
+  let items = proposals.slice(0, 3);
   mockSignals(t, () => items);
   const inspect = async () => (await analyze({}, { text: sample })).analise_ia;
   const local = await inspect();
   assert.equal(local.pontuacao, 56);
-  assert.ok(!local.evidencias[0].explicacao.includes('Trecho comparado'));
+  assert.ok(local.evidencias[0].explicacao.includes('Trecho comparado'));
 
-  items = [{ ...items[0], explicacao: `O efeito inclui “${paragraphs[0][1]}”.` }, ...items.slice(1)];
+  items = [{ ...items[0], explicacao: `O efeito inclui “${paragraphs[5][1]}”.` }, ...items.slice(1)];
   const ungrounded = await inspect();
   assert.equal(ungrounded.pontuacao, null);
   assert.deepEqual(ungrounded.evidencias.map(item => item.criterio), criteria.slice(1, 3));
+});
+
+test('não aceita vocabulário, organização ou fluidez em passagens isoladas como indícios', async t => {
+  mockSignals(t, () => [
+    { ...proposals[1], sinal: 'humano', comparacao: null, explicacao: 'O vocabulário técnico é adequado.' },
+    { ...proposals[3], sinal: 'ia', comparacao: null, explicacao: 'A sequência tem ordem lógica.' },
+    { ...proposals[5], sinal: 'humano', comparacao: null, explicacao: 'O relato é fluente.' },
+  ]);
+  const { analise_ia } = await analyze({}, { text: sample });
+  assert.equal(analise_ia.pontuacao, null);
+  assert.deepEqual(analise_ia.evidencias, []);
 });

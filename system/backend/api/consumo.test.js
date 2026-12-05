@@ -53,7 +53,8 @@ test('limites técnicos retornam 429 antes de chamar os provedores', async t => 
 });
 
 test('falhas da Groq e de salvamento pedem estorno só da reserva desta execução', async t => {
-  let groqUnavailable = true;
+  let groqStatus = 429;
+  let plano = { afirmacoes: [] };
   let reserved;
   let saveAttempts = 0;
   const releases = [];
@@ -71,9 +72,9 @@ test('falhas da Groq e de salvamento pedem estorno só da reserva desta execuç�
       return new Response(null, { status: 204 });
     }
     if (hostname === 'api.groq.com') {
-      if (groqUnavailable) return new Response(null, { status: 429, headers: { 'retry-after': '12' } });
+      if (groqStatus === 429) return new Response(null, { status: 429, headers: { 'retry-after': '12' } });
       return Response.json({
-        choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: '{"afirmacoes":[]}' } }],
+        choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: JSON.stringify(plano) } }],
       });
     }
     assert.equal(pathname, rpc('salvar_analise'));
@@ -90,12 +91,20 @@ test('falhas da Groq e de salvamento pedem estorno só da reserva desta execuç�
   assert.deepEqual(releases, [{ p_reserva: reserved }]);
 
   const first = reserved;
-  groqUnavailable = false;
+  groqStatus = 200;
+  plano = { afirmacoes: [{ frase: 2, texto: 'Fato inventado.', consulta: null, grupo: 1 }] };
+  const invalidPlan = await worker.fetch(request(), env);
+  assert.equal(invalidPlan.status, 502);
+  assert.equal(saveAttempts, 0);
+  const second = reserved;
+  assert.deepEqual(releases, [{ p_reserva: first }, { p_reserva: second }]);
+
+  plano = { afirmacoes: [] };
   const failedSave = await worker.fetch(request(), env);
   assert.equal(failedSave.status, 502);
   assert.notEqual(reserved, first);
   assert.equal(saveAttempts, 1);
-  assert.deepEqual(releases, [{ p_reserva: first }, { p_reserva: reserved }]);
+  assert.deepEqual(releases, [{ p_reserva: first }, { p_reserva: second }, { p_reserva: reserved }]);
 });
 
 test('configuração inválida não admite tentativas nem chama provedores', async t => {

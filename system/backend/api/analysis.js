@@ -30,6 +30,7 @@ for (const family of CRITERIA.values()) {
 const SIGNALS = ['ia', 'humano'];
 const MIN_WORDS = 60;
 const WORDS = new Intl.Segmenter('pt-BR', { granularity: 'word' });
+const SENTENCES = new Intl.Segmenter('pt-BR', { granularity: 'sentence' });
 
 // Regras estáticas para os três trabalhos da Groq. A instrução auxilia o
 // modelo, mas a fronteira de segurança também exige separação dos papéis,
@@ -59,7 +60,7 @@ const SIGNALS_SCHEMA = {
           criterio: { type: 'string', enum: [...CRITERIA.keys()] },
           sinal: { type: 'string', enum: SIGNALS },
           trecho: { type: 'string' },
-          comparacao: { type: ['string', 'null'] },
+          comparacao: { type: 'string' },
           explicacao: { type: 'string' },
         },
       },
@@ -70,7 +71,7 @@ const SIGNALS_PROMPT = `Examine padrões da escrita usando apenas o texto recebi
 
 Antes de rotular uma observação, teste uma explicação alternativa pela função das passagens e pelo gênero, registro, época, variedade linguística ou edição do texto. Descarte se aquela explicação bastar ou se houver ambiguidade. Termos técnicos, definições, formalidade, erros, gírias, riqueza de detalhes ou narrar em primeira pessoa, por si só, são insuficientes em ambas as direções. A falta de um padrão compatível com IA também é insuficiente para o rótulo humano.
 
-Examine os sete critérios separadamente no texto completo, mesmo depois de encontrar um indício. Use "ia" para recorrências formulaicas sem função contextual e "humano" para escolhas cuja função específica a evidência demonstre. Progressão normal, coerência e vocabulário esperado do gênero são insuficientes:
+Comece sem evidências. Avalie apenas critérios com suporte concreto. Use "ia" quando duas passagens demonstrarem a mesma fórmula sem função contextual ou expuserem uma quebra específica em voz, coerência ou contexto. Use "humano" quando uma escolha específica mudar a leitura de outra passagem. Explique o efeito concreto. Em ambas as direções, metadados, vocabulário técnico, contraste informativo, ordem lógica, coerência comum e ausência de repetição são neutros. Frases descritivas sobre o mesmo assunto não formam evidência só por estarem relacionadas:
 - padroes examina a cadência: uniformidade apesar de uma mudança de função, ou variação com efeito local demonstrável.
 - previsibilidade examina fórmulas: passagem intercambiável sem perda de sentido, ou quebra de expectativa construída antes.
 - estrutura examina a progressão entre blocos: retomada sem avanço, ou encadeamento que muda o sentido do bloco anterior.
@@ -79,18 +80,21 @@ Examine os sete critérios separadamente no texto completo, mesmo depois de enco
 - naturalidade examina voz e referências: descontinuidade sem função, ou mudança justificada na interação entre as passagens.
 - contexto examina exemplos e detalhes: seriam intercambiáveis entre assuntos, ou têm consequência observável na passagem comparada.
 
-Retorne amostra_avaliavel=false se faltar prosa contínua ou contexto. Reúna de zero a sete observações, até uma por critério. Copie a menor passagem contínua que sustente a observação, de três palavras a 320 caracteres. Use comparacao=null quando todo o efeito estiver demonstrado no próprio trecho. Se a observação depender de uma passagem separada, copie-a em comparacao. Preserve a grafia e não reaproveite passagens entre critérios. Em explicacao, descreva em português, até 420 caracteres, o efeito observável no material citado. Use aspas apenas para palavras presentes nos trechos fornecidos. Em caso de dúvida, omita a evidência.`;
+Retorne amostra_avaliavel=false se faltar prosa contínua ou contexto. Para cada observação, preencha trecho e comparacao com duas passagens literais distintas e sem sobreposição, cada uma de três palavras a 320 caracteres. As duas podem estar na mesma frase. Preserve a grafia e não reaproveite passagens entre critérios. Em explicacao, descreva em português, até 420 caracteres, o efeito observável na relação entre as duas passagens. Use aspas apenas para palavras presentes nelas. Em caso de dúvida, omita a evidência. Retorne evidencias=[] se as observações forem apenas características comuns do gênero.`;
 
-const PLAN_PROMPT = `Leia o texto completo. Selecione até cinco afirmações centrais e verificáveis, em ordem de prioridade. Copie cada uma literalmente, no idioma original, em até 400 caracteres. Separe fatos verificáveis de forma independente. Exclua opiniões, ordens e perguntas. Use grupo 1 para a busca principal e grupo 2 só quando outro fato central precisar de fontes diferentes. A primeira afirmação de cada grupo orienta a busca. Em consulta, copie dela uma passagem contínua com a entidade e o fato a investigar. Omita o valor, nome ou data que seja a própria resposta em disputa quando a passagem ainda identificar o fato. Preserve datas que definam qual evento pesquisar. Use null se a frase inteira for necessária. Se não houver afirmação verificável, retorne a lista vazia.`;
+const PLAN_PROMPT = `Selecione até cinco afirmações verificáveis. Cubra todas as frases factuais se couberem no limite. Inclua alegações improváveis, pois a pesquisa pode refutá-las. Priorize a alegação mais importante a conferir, especialmente se houver um detalhe suspeito. Exclua opiniões, ordens e perguntas.
+Organize a seleção pela pesquisa necessária. A primeira afirmação de cada grupo vai à busca. Use grupo 1 para a alegação prioritária. Use grupo 2 para um fato que pede outra evidência, inclusive sobre a mesma entidade. Só agrupe dois fatos se uma mesma busca puder verificar ambos.
+Em frase, informe a posição na lista, contando de 1. Em texto, use null para selecionar a frase inteira ou copie um trecho contínuo de até 400 caracteres sem perder contexto. Nunca reescreva. Em consulta, copie uma passagem contínua da afirmação com a entidade e o aspecto a conferir. Omita a resposta em disputa se o fato continuar identificável. Preserve datas que identifiquem o evento. Use null se precisar da afirmação inteira. Retorne lista vazia apenas se nenhuma frase afirmar um fato verificável.`;
 const PLAN_SCHEMA = {
   type: 'object', additionalProperties: false, required: ['afirmacoes'],
   properties: {
     afirmacoes: {
       type: 'array',
       items: {
-        type: 'object', additionalProperties: false, required: ['texto', 'grupo', 'consulta'],
+        type: 'object', additionalProperties: false, required: ['frase', 'texto', 'grupo', 'consulta'],
         properties: {
-          texto: { type: 'string' },
+          frase: { type: 'integer' },
+          texto: { type: ['string', 'null'] },
           grupo: { type: 'integer', enum: [1, 2] },
           consulta: { type: ['string', 'null'] },
         },
@@ -352,6 +356,14 @@ function citationExcerpt(source, quote) {
   const candidate = typography(quote.normalize('NFC'));
   const literal = originalExcerpt(text, candidate, 0, true);
   if (literal) return source.slice(literal.index, literal.index + literal[0].length);
+  // Ao copiar fala citada, o modelo às vezes troca as aspas de fechamento
+  // por um ponto. Recupere só as palavras literais antes dessas aspas.
+  if (/\p{L}\.$/u.test(candidate)) {
+    const speech = originalExcerpt(text, candidate.slice(0, -1), 0, true);
+    if (speech && text[speech.index + speech[0].length] === '"') {
+      return source.slice(speech.index, speech.index + speech[0].length);
+    }
+  }
 
   const parts = candidate.split(/\s*(?:\[…\]|\[\.\.\.\]|…|(?<!\.)\.\.\.(?!\.))\s*/u);
   if (parts.length < 2 || parts.length > 3 || parts.some(part => !part.trim())) return null;
@@ -446,33 +458,33 @@ async function assessSignals(env, text) {
   }
 
   const candidates = [];
-  // Confira a passagem principal e qualquer contraponto externo a ela.
-  // Um efeito local pode caber inteiro no primeiro trecho. Aspas na
-  // explicação ficam restritas ao material conferido, e a pertinência
-  // da observação continua sujeita ao julgamento do modelo.
+  // Exija duas passagens distintas em ambas as direções. Uma frase bem
+  // organizada ou um termo técnico isolado não demonstra nem um efeito
+  // contextual nem uma fórmula recorrente. Conferir a origem das duas
+  // passagens não garante que a interpretação dada pelo modelo seja boa.
   for (const item of result.evidencias) {
     if (!hasFields(item, 'criterio', 'sinal', 'trecho', 'comparacao', 'explicacao') ||
         !CRITERIA.has(item.criterio) || !SIGNALS.includes(item.sinal) ||
         !isBoundedText(item.trecho, MAX_EVIDENCE_CHARS) ||
-        (item.comparacao !== null && !isBoundedText(item.comparacao, MAX_EVIDENCE_CHARS)) ||
+        !isBoundedText(item.comparacao, MAX_EVIDENCE_CHARS) ||
         !isBoundedText(item.explicacao, 420) || containsInternalData(item.explicacao, env)) continue;
     const passage = originalExcerpt(text, item.trecho);
-    const comparison = item.comparacao === null ? null : originalExcerpt(text, item.comparacao);
-    if (!passage || (item.comparacao !== null && !comparison) || (comparison && overlaps(passage, comparison))) continue;
-    const ranges = comparison ? [passage, comparison] : [passage];
+    const comparison = originalExcerpt(text, item.comparacao);
+    if (!passage || !comparison || overlaps(passage, comparison)) continue;
+    const ranges = [passage, comparison];
     if (ranges.some(match => match[0].length > MAX_EVIDENCE_CHARS || !hasWords(match[0], 3)) ||
         !hasGroundedQuotes(item.explicacao, ...ranges.map(match => match[0]))) continue;
     candidates.push({ criterio: item.criterio, sinal: item.sinal, explicacao: item.explicacao.trim(), passage, comparison, ranges });
   }
 
   // A ordem no texto resolve empates sem depender da ordem da resposta.
-  candidates.sort((a, b) => a.passage.index - b.passage.index || ((a.comparison?.index ?? -1) - (b.comparison?.index ?? -1)) ||
+  candidates.sort((a, b) => a.passage.index - b.passage.index || a.comparison.index - b.comparison.index ||
     a.criterio.localeCompare(b.criterio) || b.passage[0].length - a.passage[0].length ||
-    ((b.comparison?.[0].length ?? 0) - (a.comparison?.[0].length ?? 0)) || a.explicacao.localeCompare(b.explicacao));
+    b.comparison[0].length - a.comparison[0].length || a.explicacao.localeCompare(b.explicacao));
   const accepted = independentCandidates(candidates);
   const evidencias = accepted.map(({ criterio, sinal, explicacao, passage, comparison }) => ({
     criterio, sinal, trecho: passage[0],
-    explicacao: comparison ? `${explicacao} Trecho comparado «${comparison[0]}».` : explicacao,
+    explicacao: `${explicacao} Trecho comparado «${comparison[0]}».`,
   }));
   const groups = new Set(evidencias.map(evidence => CRITERIA.get(evidence.criterio)));
   if (evidencias.length < 3 || groups.size < 2) {
@@ -493,8 +505,11 @@ async function assessSignals(env, text) {
 }
 
 async function planClaims(env, text) {
+  // A posição aponta para palavras do usuário, não para uma paráfrase da
+  // Groq. Uniformizar espaços mantém frases partidas por quebra de linha.
+  const frases = Array.from(SENTENCES.segment(text.replace(/\s+/gu, ' ')), ({ segment }) => segment.trim()).filter(Boolean);
   const plan = await groq(env, {
-    instruction: PLAN_PROMPT, data: externalData({ texto: text }),
+    instruction: PLAN_PROMPT, data: externalData({ frases }),
     name: 'afirmacoes', schema: PLAN_SCHEMA, maxTokens: 1000, reasoningEffort: 'low', timeout: 15_000,
   });
   const invalidPlan = 'A Groq retornou um plano de pesquisa inválido.';
@@ -502,21 +517,32 @@ async function planClaims(env, text) {
     throw new ProviderError(invalidPlan);
   }
   const claims = new Map();
+  let proposedFact = false;
   for (const item of plan.afirmacoes) {
-    if (!hasFields(item, 'texto', 'grupo', 'consulta') || typeof item.texto !== 'string' ||
+    if (!hasFields(item, 'frase', 'texto', 'grupo', 'consulta') || !Number.isInteger(item.frase) ||
+        (item.texto !== null && typeof item.texto !== 'string') ||
         ![1, 2].includes(item.grupo) || (item.consulta !== null && typeof item.consulta !== 'string')) {
       throw new ProviderError(invalidPlan);
     }
-    // Uma consulta só pode sair de texto que a pessoa enviou e que o Worker
-    // conferiu. Um termo inventado pelo modelo nunca vira consulta externa.
-    if (!isBoundedText(item.texto, MAX_QUERY)) continue;
-    const literal = originalExcerpt(text, item.texto)?.[0].replace(/\s+/gu, ' ');
+    const sentence = frases[item.frase - 1];
+    // Preserve a pergunta no contexto da Groq, mas não pesquise seu
+    // enunciado como se a pessoa tivesse afirmado a resposta.
+    if (sentence && /[?？؟]["'”’»\])]*$/u.test(sentence)) continue;
+    proposedFact = true;
+    if (!sentence) continue;
+    // Se a cópia falhar, recupere apenas a frase apontada. A consulta passa
+    // pelos mesmos filtros e nenhum texto inventado sai para a Tavily.
+    const excerpt = isBoundedText(item.texto, MAX_QUERY) && originalExcerpt(sentence, item.texto, 0, true)?.[0];
+    const literal = excerpt || sentence;
     if (literal && isBoundedText(literal, MAX_QUERY) && !containsInternalData(literal, env) && !claims.has(literal)) {
       const query = isBoundedText(item.consulta, MAX_QUERY) && originalExcerpt(literal, item.consulta, 0, true)?.[0];
       const consulta = query && hasWords(query, 2) && !containsInternalData(query, env) ? query : literal;
       claims.set(literal, { texto: literal, grupo: item.grupo, consulta });
     }
   }
+  // Uma tentativa de selecionar fatos que falhou é erro do provedor.
+  // Lista vazia ou só com perguntas diretas pula a busca normalmente.
+  if (proposedFact && !claims.size) throw new ProviderError(invalidPlan);
   return claims;
 }
 
@@ -587,7 +613,11 @@ async function checkFacts(env, text) {
   }
   const sources = ranked.filter(source => chosen.has(source));
   if (!sources.length) {
-    return { limitacao: 'A pesquisa não retornou fontes disponíveis.', afirmacoes: [], fontes: [] };
+    const limitacao = 'A pesquisa não retornou fontes disponíveis.';
+    const afirmacoes = [...claims.keys()].map(key => ({
+      texto: originalExcerpt(text, key)[0], classificacao: 'inconclusiva', fontes: [], justificativa: limitacao,
+    }));
+    return { limitacao, afirmacoes, fontes: [] };
   }
 
   const report = await groq(env, {

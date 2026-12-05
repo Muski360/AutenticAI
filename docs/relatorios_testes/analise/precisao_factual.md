@@ -1,5 +1,7 @@
 # Testes de precisão factual
 
+O caso posterior do James Webb foi investigado em um relatório separado. [Testes de extração factual](extracao_factual.md)
+
 Executados em 04/12/2026 com a função de análise local, Groq e Tavily reais. As duas versões receberam os mesmos textos, uma vez por amostra. A avaliação de indícios de IA foi simulada para medir só a verificação factual. A rodada dispensou autenticação, reserva de cota e gravação no histórico.
 
 ## Número do teste

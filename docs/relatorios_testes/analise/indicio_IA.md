@@ -1,5 +1,7 @@
 # Testes de indícios de IA
 
+A validação posterior de comparações no caso James Webb está em outro relatório. [Testes de extração factual](extracao_factual.md)
+
 Executados em 03/12/2026 com `openai/gpt-oss-120b` na Groq, temperatura 0 e esforço de raciocínio baixo. Foi usada a função de análise local do backend, com chamadas reais ao modelo e resposta vazia simulada para a pesquisa factual. As amostras foram enviadas como texto, sem rótulo de autoria. [Amostras e procedência](indicio_IA_amostras.json)
 
 A versão original foi extraída do commit `1b0d2dc`. Os dez textos iniciais foram analisados três vezes por versão. Outros oito textos foram separados para verificar a generalização e analisados duas vezes por versão. Cada repetição usou o mesmo texto. As amostras humanas vieram de publicações com autoria registrada. Nos casos mistos, um trecho humano foi seguido por um parágrafo gerado. Os textos de IA foram gerados em separado com `openai/gpt-oss-20b` ou `qwen/qwen3.8-27b`. A revisão final do filtro de aspas também foi aplicada às respostas brutas já coletadas com o prompt final, para comparar o efeito do filtro sem uma nova geração.

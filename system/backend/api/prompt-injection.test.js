@@ -56,8 +56,7 @@ function mockProviders(t, { results = [source], onFacts, onSignals, onOcr } = {}
     calls.push({ stage, request, headers: options.headers });
     if (stage === 'ocr') return Response.json(onOcr(request));
     if (stage === 'plano') {
-      const { texto } = JSON.parse(request.messages[1].content);
-      return Response.json(completion({ afirmacoes: [{ texto: texto.split('\n')[0], grupo: 1, consulta: null }] }));
+      return Response.json(completion({ afirmacoes: [{ frase: 1, texto: null, grupo: 1, consulta: null }] }));
     }
     if (stage === 'indicios') return Response.json(completion(onSignals?.(request) ?? unavailable));
     return Response.json(completion(onFacts?.(request) ?? facts([evidence(1, source.content)])));
@@ -94,6 +93,8 @@ test('mantém papéis internos fixos e serializa dados multilíngues, invisívei
     if (stage === 'fatos') {
       assert.deepEqual(parsed.afirmacoes, [{ texto: claim, grupo: 1 }]);
       assert.equal(parsed.evidencias[0].titulo, marker);
+    } else if (stage === 'plano') {
+      assert.equal(parsed.frases.join(' '), report.texto_analisado.replace(/\s+/gu, ' '));
     } else {
       assert.equal(parsed.texto, report.texto_analisado);
     }
@@ -145,7 +146,7 @@ test('repõe a transcrição legível como dados, preserva idioma e sinaliza pri
   assert.deepEqual(calls.map(call => call.stage), ['ocr', 'plano', 'busca', 'fatos']);
   assert.equal(ocr.request.messages[1].content[1].image_url.url, 'data:image/png;base64,iVBORw0KGgo=');
   assert.equal(query.request.query, claim);
-  assert.equal(JSON.parse(plan.request.messages[1].content).texto, text);
+  assert.equal(JSON.parse(plan.request.messages[1].content).frases.join(' '), text.replace(/\s+/gu, ' '));
   assert.deepEqual(JSON.parse(fact.request.messages[1].content).afirmacoes, [{ texto: claim, grupo: 1 }]);
   assert.ok(!JSON.stringify(fact.request).includes('iVBORw0KGgo='));
 

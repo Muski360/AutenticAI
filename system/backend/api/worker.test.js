@@ -43,7 +43,7 @@ const sampleSignals = [
 const completion = content => Response.json({ choices: [{ finish_reason: 'stop', message: { role: 'assistant', content } }] });
 const evidence = (fonte, trecho, relacao = 'apoia') => ({ fonte, trecho, relacao, qualidade: 'primaria' });
 const isPlan = options => JSON.parse(options.body).response_format.json_schema.name === 'afirmacoes';
-const plan = texto => completion(JSON.stringify({ afirmacoes: [{ texto, grupo: 1, consulta: null }] }));
+const plan = texto => completion(JSON.stringify({ afirmacoes: [{ frase: 1, texto, grupo: 1, consulta: null }] }));
 
 test('preserva a quebra de linha original e rejeita afirmações parafraseadas', async t => {
   t.mock.method(globalThis, 'fetch', async (url, options) => {
@@ -241,7 +241,7 @@ test('ignora fontes inválidas e deixa a amostra curta sem pontuação', async t
   });
   const report = await analyze(env, { text: 'Uma afirmação.' });
   assert.deepEqual(report.fontes, []);
-  assert.deepEqual(report.afirmacoes, []);
+  assert.equal(report.afirmacoes[0].classificacao, 'inconclusiva');
   assert.equal(report.analise_ia.pontuacao, null);
   assert.match(report.analise_ia.conclusao, /Inconclusivo/);
   assert.equal(fetchMock.mock.callCount(), 2);
@@ -276,7 +276,7 @@ test('calcula os indícios com trechos reais mesmo quando a pesquisa não encont
     }));
   });
   const report = await analyze(env, { text: sample });
-  assert.deepEqual(report.afirmacoes, []);
+  assert.equal(report.afirmacoes[0].classificacao, 'inconclusiva');
   assert.deepEqual(report.fontes, []);
   assert.equal(fetchMock.mock.callCount(), 3);
   assert.equal(report.analise_ia.pontuacao, 56);
