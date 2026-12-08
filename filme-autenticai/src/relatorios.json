@@ -1,0 +1,56 @@
+{
+  "factual": {
+    "afirmacoes": [
+      {
+        "texto": "O Telescópio Espacial James Webb foi lançado em 25 de dezembro de 2021.",
+        "classificacao": "sustentada",
+        "justificativa": "A evidência confirma a data exata de lançamento do JWST. “O James Webb foi lançado no dia 25 de Dezembro de 2021”",
+        "fontes": [
+          1
+        ]
+      },
+      {
+        "texto": "Seu espelho primário tem aproximadamente 6,5 metros de diâmetro e é composto por 18 segmentos hexagonais.",
+        "classificacao": "inconclusiva",
+        "justificativa": "Uma citação de apoio ou oposição não pôde ser conferida na fonte indicada.",
+        "fontes": []
+      },
+      {
+        "texto": "O Webb observa principalmente na faixa do infravermelho.",
+        "classificacao": "sustentada",
+        "justificativa": "A descrição indica que o JWST é um telescópio espacial no infravermelho. “Telescópio Espacial James Webb (JWST) é um telescópio espacial no infravermelho”",
+        "fontes": [
+          1
+        ]
+      },
+      {
+        "texto": "O observatório opera nas proximidades do ponto de Lagrange L2, a aproximadamente 1,5 milhão de quilômetros da Terra.",
+        "classificacao": "inconclusiva",
+        "justificativa": "Uma citação de apoio ou oposição não pôde ser conferida na fonte indicada.",
+        "fontes": []
+      }
+    ],
+    "fontes": [
+      {
+        "titulo": "O Telescópio Espacial James Webb: uma nova era na astronomia",
+        "url": "https://pdfs.semanticscholar.org/d086/5dc0537f1a38666f64bf1f8162d15bd79822.pdf"
+      }
+    ]
+  },
+  "indicios": {
+    "texto_analisado": "O calendário de manutenção foi concebido para promover a organização, a eficiência e a melhoria contínua.",
+    "analise_ia": {
+      "pontuacao": null,
+      "conclusao": "Inconclusivo. Há poucas evidências independentes para estimar os indícios.",
+      "evidencias": [
+        {
+          "criterio": "vocabulario",
+          "sinal": "ia",
+          "trecho": "Como exemplo de uma inspeção elétrica, recomenda-se implementar uma abordagem integrada e alinhada às melhores práticas.",
+          "explicacao": "A troca de \"inspeção elétrica\" por \"revisão hidráulica\" e de \"implementar\" por \"adotar\" não altera a estrutura nem o conteúdo essencial, revelando uma substituição mecânica de termos dentro de uma fórmula fixa. Trecho comparado «Como exemplo de uma revisão hidráulica, recomenda-se adotar uma abordagem integrada e alinhada às melhores práticas.».",
+          "comparacao": "Como exemplo de uma revisão hidráulica, recomenda-se adotar uma abordagem integrada e alinhada às melhores práticas."
+        }
+      ]
+    }
+  }
+}
