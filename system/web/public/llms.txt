@@ -1,0 +1,26 @@
+# AutenticAI
+
+> Projeto acadêmico do SENAI para investigar informações encontradas na internet, separando a verificação factual com fontes da avaliação heurística de indícios de conteúdo gerado por IA.
+
+O AutenticAI recebe texto ou print pela web (Next.js), texto da aba ativa pela extensão Chrome (Manifest V3) ou texto, print e captura de tela autorizada pelo app Android (Flutter). A API em Cloudflare Workers usa Tavily Search para buscar fontes e modelos na Groq (`openai/gpt-oss-120b` na análise e `qwen/qwen3.8-27b` na transcrição de prints), com autenticação via Google ou e-mail e senha no Supabase Auth e histórico privado no PostgreSQL.
+
+- A verificação factual e a pontuação de indícios de IA são exibidas separadamente; o índice heurístico exige ao menos 60 palavras e evidências em três ou mais critérios de pelo menos duas famílias, e não comprova autoria nem veracidade.
+- Os resultados podem conter erros ou ser inconclusivos quando faltam afirmações verificáveis, fontes ou citações conferíveis.
+- O print original enviado não é armazenado permanentemente; o histórico guarda o texto analisado, as afirmações, os indícios e as fontes.
+- Toda análise executa o pipeline Light (Leve); os esforços Médio, Alto e Ultra no plano Plus e o checkout PIX são demonstrativos, sem cobrança real.
+
+## Páginas públicas
+
+- [Página inicial](https://autenticai-web.muski.workers.dev/): apresentação do método de investigação, relatório de exemplo, plataformas suportadas, comparação de planos, privacidade, limites e acesso à conta.
+- [Planos](https://autenticai-web.muski.workers.dev/planos): comparação entre o plano Gratuito (3 verificações diárias por conta) e o plano Plus demonstrativo.
+
+## Descoberta e status
+
+- [Sitemap XML](https://autenticai-web.muski.workers.dev/sitemap.xml): lista de URLs públicas indexáveis.
+- [Robots](https://autenticai-web.muski.workers.dev/robots.txt): diretivas de rastreamento para buscadores.
+- [Saúde da API](https://autenticai-api.muski.workers.dev/health): verificação pública de disponibilidade do Worker da API.
+
+## Optional
+
+- As rotas web `/analise`, `/historico`, `/planos/entrar` e `/planos/checkout` exigem sessão no Supabase Auth e ficam bloqueadas em `robots.txt`.
+- As rotas da API (`/analises`, `/analises/:id`, `/conta/plano`, `/conta/plano/plus-demonstrativo` e `/conta/utilizacao`) exigem cabeçalho `Authorization: Bearer <token>` emitido pelo Supabase Auth.

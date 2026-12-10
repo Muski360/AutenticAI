@@ -29,7 +29,7 @@ No espaço autenticado, o menu da conta abre as **Configurações**. A confirma�
 
 ## Publicação no Cloudflare
 
-A [web publicada](https://autenticai-web.muski.workers.dev/) é servida por Workers Static Assets. A `Site URL` do Supabase aponta para essa origem, e a lista de redirecionamentos inclui `https://autenticai-web.muski.workers.dev/`.
+A [web publicada](https://autenticai-web.muski.workers.dev/) é servida por Workers Static Assets. A `Site URL` do Supabase aponta para essa origem, e a lista de redirecionamentos inclui `https://autenticai-web.muski.workers.dev/`. A exportação estática inclui `robots.txt` e `sitemap.xml` (com `/` e `/planos`) gerados por `app/robots.ts` e `app/sitemap.ts`, além de `public/llms.txt` na raiz.
 
 No Windows, o pós-build de `npm run build` corrige os caminhos dos segmentos da exportação estática usados na navegação do Next.js. [Issue do Next.js](https://github.com/vercel/next.js/issues/85374)
 

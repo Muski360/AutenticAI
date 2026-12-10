@@ -12,6 +12,7 @@ Em desenvolvimento, o Worker e os três clientes usam `system/backend/.env`. As 
 | `system/analysis-client.mjs` | Requisições autenticadas e tratamento de erros na web e na extensão. |
 | `system/password-auth.mjs` | Login, cadastro e verificação de código no Supabase para web e extensão. |
 | `system/web/app/components/` | Componentes de marca e do espaço de análise. |
+| `system/web/app/` e `system/web/public/llms.txt` | Geração estática de `robots.txt` e `sitemap.xml` (`robots.ts`, `sitemap.ts`, `site.ts`) e resumo público para LLMs. |
 | `system/extension/assets/` | Ícone e fonte incluídos no build da extensão. |
 | `system/mobile/lib/` | Cliente HTTP com respostas tipadas em `analysis_api.dart`, tela de trabalho e visualização do relatório. |
 
@@ -30,6 +31,8 @@ flowchart LR
 ```
 
 A web Next.js é exportada como arquivos estáticos e servida por um Worker. O Worker da API valida a sessão, chama Groq e Tavily e grava o relatório no Supabase. As duas chaves de API ficam no Worker. [Publicação da web](../system/web/README.md#publicação-no-cloudflare) · [Publicação da API](../system/backend/README.md#publicação-no-cloudflare)
+
+Na exportação estática da web, `system/web/app/robots.ts` e `system/web/app/sitemap.ts` geram `robots.txt` e `sitemap.xml`, enquanto `system/web/public/llms.txt` publica `llms.txt` na raiz do site. O `sitemap.xml` lista apenas as páginas públicas (`/` e `/planos`), o `robots.txt` bloqueia o rastreamento das rotas autenticadas e de entrada (`/analise`, `/historico`, `/planos/checkout` e `/planos/entrar`), e o `llms.txt` resume o funcionamento, as limitações e os endereços públicos do projeto.
 
 O Worker trata redirecionamentos dos provedores como falhas e mantém o token da sessão e as chaves restritos aos destinos configurados. [Redirecionamentos no Cloudflare Workers](https://developers.cloudflare.com/workers/runtime-apis/request/#properties)
 
