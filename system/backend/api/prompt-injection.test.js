@@ -99,7 +99,7 @@ test('mantém papéis internos fixos e serializa dados multilíngues, invisívei
       assert.equal(parsed.texto, report.texto_analisado);
     }
     assert.equal(headers.authorization, `Bearer ${env.GROQ_API_KEY}`);
-    assert.equal(request.reasoning_effort, stage === 'plano' ? 'low' : 'high');
+    assert.equal(request.reasoning_effort, stage === 'fatos' ? 'medium' : 'low');
     assert.equal(request.include_reasoning, false);
     assert.equal(request.tools, undefined);
   }

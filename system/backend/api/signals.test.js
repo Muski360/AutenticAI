@@ -19,7 +19,7 @@ function mockSignals(t, readSignals) {
     assert.equal(new URL(url).hostname, 'api.groq.com');
     const request = JSON.parse(body);
     const { name } = request.response_format.json_schema;
-    assert.equal(request.reasoning_effort, name === 'analise_ia' ? 'high' : 'low');
+    assert.equal(request.reasoning_effort, 'low');
     if (name === 'analise_ia') assert.deepEqual(JSON.parse(request.messages[1].content), { texto: sample });
     const result = name === 'analise_ia' ? readSignals() : { afirmacoes: [] };
     return Response.json({ choices: [{

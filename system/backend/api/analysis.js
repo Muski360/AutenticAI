@@ -218,8 +218,9 @@ function parseCompletion(content, provider) {
 
 async function groq(env, {
   model = GROQ_MODEL,
-  instruction, data, name, schema, maxTokens, reasoningEffort, timeout = 40_000,
+  instruction, data, name, schema, maxTokens, timeout = 40_000,
 }, useCorrection) {
+  const reasoningEffort = model === GROQ_MODEL ? (name === 'relatorio' ? 'medium' : 'low') : undefined;
   // A tentativa corretiva compartilha o prazo da chamada original.
   const signal = AbortSignal.timeout(timeout);
   const request = (tokens, jsonOnly = false) => fetch('https://api.groq.com/openai/v1/chat/completions', {

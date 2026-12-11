@@ -33,6 +33,10 @@ No teste com o cliente Dart do Android, a Groq transcreveu o print, o Gemini sel
 
 **Consumo exato: 10 de 10 tentativas**, com 6 respostas completas, 3 prazos expirados e 1 truncamento. As outras 10 chamadas da cota diária ficaram reservadas para testes manuais.
 
+### Reteste do Leve com esforço ajustado
+
+No texto sobre o telescópio Roman enviado pelo usuário, a extração em `low` e a checagem em `medium` responderam com HTTP `200` na primeira tentativa. O relatório factual saiu em 7,03 s. Dos quatro itens selecionados, um foi sustentado e três ficaram inconclusivos. A extração omitiu a alegação da capivara. Os indícios em `low` receberam `429` e ficaram indisponíveis. O usuário confirmou que o Médio classificou a alegação da capivara como contradita em produção. O reteste do Leve consumiu zero chamadas ao Gemini.
+
 ## Integração inicial com Groq e Tavily
 
 A rodada de 11/12/2026 registra os resultados da revisão com esforço alto, o consumo e as falhas dos provedores. Os testes abaixo são da integração inicial. [Rodada com esforço alto](metodologia_analise.md#rodada-com-esforço-alto)
