@@ -1,181 +1,21 @@
 # Testes de login
 
-Os testes foram executados em 26/11/2026 para o requisito RF01. [Requisitos do AutenticAI](../../PLANEJAMENTO_E_REQUISITOS.md#requisitos-funcionais)
+Rodada de 26/11/2026 para o requisito RF01. Os casos passaram nas condições abaixo. [Requisitos funcionais](../../PLANEJAMENTO_E_REQUISITOS.md#requisitos-funcionais)
 
-## Número do teste
+## Acesso e cadastro
 
-1
+| Caso | Ambiente e resultado |
+| --- | --- |
+| Entrar com Google | Playwright com Google simulado na web e no popup. Os dois clientes iniciaram o fluxo com PKCE, trocaram o código e abriram a área de análise. |
+| Entrar com e-mail e senha | Supabase local na web e respostas simuladas no Flutter e no popup. A senha errada exibiu erro. A correta iniciou a sessão. Sair voltou à tela de acesso. |
+| Criar e confirmar uma conta | O Mailpit recebeu o código do Supabase local. A conta ficou bloqueada até confirmar. O código errado falhou e o correto iniciou a sessão. Flutter e popup também passaram com respostas simuladas. |
+| Reabrir o popup durante o cadastro | Com Chrome e Supabase simulados, o popup recuperou o endereço pendente e o removeu ao confirmar. |
+| Consultar e excluir histórico | Com duas contas e banco local, cada conta viu só seu histórico. Acesso ou exclusão de registro alheio retornou `404`. Exclusão própria retornou `204`. Sessão ausente ou inválida retornou `401` e a anônima retornou `403` no teste automatizado. |
 
-## Descrição
+## Verificações dos clientes
 
-Entrar com Google na web e no popup pelo Playwright, com OAuth simulado.
+- Oito testes do backend, empacotamento em simulação e smoke local passaram. [Testes do Worker](../../../system/backend/api/worker.test.js)
+- Lint e builds da web e da extensão passaram. O Playwright verificou foco e envio por teclado na web entre 320 e 1440 px e no popup a 320 px, sem exceções JavaScript.
+- Seis testes Flutter passaram, incluindo senha inválida, saída e confirmação de cadastro. [Testes Flutter](../../../system/mobile/test/login_test.dart)
 
-## Resultado esperado
-
-Iniciar a autorização com PKCE, trocar o código por uma sessão e abrir a área de análise.
-
-## Resultado real
-
-Os dois clientes iniciaram o fluxo Google com PKCE, trocaram o código e exibiram a área autenticada.
-
-## Passou? S/N
-
-S
-
----
-
-## Número do teste
-
-2
-
-## Descrição
-
-Entrar com e-mail e senha na web com Supabase local. Repetir o fluxo no Flutter e no popup com respostas simuladas.
-
-## Resultado esperado
-
-Recusar senha incorreta, aceitar senha válida e voltar à tela de acesso ao sair.
-
-## Resultado real
-
-A tentativa inválida exibiu a mensagem de erro. A senha correta iniciou a sessão e o botão **Sair** retornou à tela de acesso.
-
-## Passou? S/N
-
-S
-
----
-
-## Número do teste
-
-3
-
-## Descrição
-
-Criar e confirmar uma conta na web e pelo SDK com Supabase local e Mailpit. Exercitar a confirmação no Flutter e no popup com respostas simuladas.
-
-## Resultado esperado
-
-Entregar o código por e-mail, bloquear o login antes da confirmação, recusar código inválido e aceitar o código correto.
-
-## Resultado real
-
-O Mailpit recebeu o e-mail com o código do modelo do AutenticAI. O Supabase local bloqueou o login antes da confirmação. O código inválido foi recusado e o válido iniciou a sessão.
-
-## Passou? S/N
-
-S
-
----
-
-## Número do teste
-
-4
-
-## Descrição
-
-Reabrir o popup após iniciar um cadastro. O Playwright simulou as APIs do Chrome e o Supabase.
-
-## Resultado esperado
-
-Restaurar o formulário de confirmação com o endereço pendente e remover esse endereço após confirmar.
-
-## Resultado real
-
-O popup restaurou o endereço ao reabrir e removeu o dado temporário após a confirmação.
-
-## Passou? S/N
-
-S
-
----
-
-## Número do teste
-
-5
-
-## Descrição
-
-Consultar e excluir análises com duas contas de teste no Worker e PostgreSQL locais. Verificar também a rejeição de sessões inválidas.
-
-## Resultado esperado
-
-Exibir apenas o histórico da própria conta, bloquear consulta e exclusão de registros de outra conta e rejeitar sessões ausentes, inválidas ou anônimas.
-
-## Resultado real
-
-Cada conta listou apenas seu registro. A consulta e a exclusão de registros da outra conta retornaram `404`. A exclusão do próprio registro retornou `204`. Sessões ausentes ou inválidas retornaram `401`. O teste automatizado do Worker recusou uma sessão anônima com `403`.
-
-## Passou? S/N
-
-S
-
----
-
-## Número do teste
-
-6
-
-## Descrição
-
-Executar `npm test`, `npm run check` e `npm run smoke` no backend.
-
-## Resultado esperado
-
-Passar os testes da API, gerar o pacote do Worker e verificar a comunicação com o Supabase local.
-
-## Resultado real
-
-Os oito testes passaram. O pacote do Worker foi gerado em modo de simulação e o smoke passou com o Supabase local. [Testes do Worker](../../../system/backend/api/worker.test.js)
-
-## Passou? S/N
-
-S
-
----
-
-## Número do teste
-
-7
-
-## Descrição
-
-Executar o lint da web e gerar os builds da web e da extensão. Verificar o formulário em diferentes larguras e usar o teclado no Playwright.
-
-## Resultado esperado
-
-Gerar os pacotes e manter o formulário acessível, com foco no campo de confirmação e envio por teclado.
-
-## Resultado real
-
-O lint e os builds passaram. O Playwright conferiu a web em 320, 390, 768 e 1440 px e o popup em 320 px. O campo de código recebeu foco, o formulário aceitou envio pelo teclado e a execução registrou zero exceções JavaScript.
-
-## Passou? S/N
-
-S
-
----
-
-## Número do teste
-
-8
-
-## Descrição
-
-Executar `flutter test --no-pub` na pasta do app Android.
-
-## Resultado esperado
-
-Passar a suíte do Flutter, incluindo login por senha, saída e confirmação de cadastro.
-
-## Resultado real
-
-Os seis testes passaram. O caso de login verificou senha inválida, acesso, saída e confirmação de cadastro com respostas simuladas do Supabase. [Teste de login do Flutter](../../../system/mobile/test/login_test.dart)
-
-## Passou? S/N
-
-S
-
-## Ajustes e limites
-
-No ambiente hospedado, os critérios de aceitação são concluir o retorno do Google pela URL cadastrada e confirmar um cadastro com o e-mail entregue pelo SMTP configurado. [Configuração de login por e-mail](../../../system/backend/README.md#login-por-e-mail)
+No ambiente hospedado, faltou validar o retorno real do Google e a entrega do e-mail de confirmação pelo SMTP configurado. [Configuração de e-mail](../../../system/backend/README.md#login-por-e-mail)

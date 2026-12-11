@@ -1,86 +1,11 @@
 # Testes do Android
 
-## Número do teste
-1
+| Caso | Resultado |
+| --- | --- |
+| Abrir o app no emulador Android 14 | A conta já estava autenticada. O app exibiu Nova análise, Histórico e Sair. |
+| Revisar e cancelar um envio | A prévia mostrou as opções de confirmar e cancelar. O cancelamento voltou ao editor. |
+| Enviar a afirmação sobre Brasília | A entrada automatizada omitiu “is”. O app analisou a frase enviada, exibiu a classificação sustentada, a justificativa e cinco fontes. |
+| Abrir o histórico com a mesma conta | A análise apareceu no Android e na web. |
+| Testes automatizados Flutter | Quatro testes passaram com API e captura simuladas. Cobriram interface, cancelamento, envio de print e validação de imagem. |
 
-## Descrição
-Abrir o app no emulador Android 14 com uma conta autenticada.
-
-## Resultado esperado
-Exibir a área de análise e o controle de saída.
-
-## Resultado real
-O emulador exibiu Nova análise, Histórico e Sair. A autenticação já estava concluída quando o teste começou.
-
-## Passou? S/N
-S
-
----
-
-## Número do teste
-2
-
-## Descrição
-Digitar uma frase, abrir a prévia e cancelá-la.
-
-## Resultado esperado
-Apresentar opções de confirmar e cancelar. Ao cancelar, retornar ao editor.
-
-## Resultado real
-A prévia exibiu Confirmar envio e Cancelar prévia. O cancelamento retornou ao editor.
-
-## Passou? S/N
-S
-
----
-
-## Número do teste
-3
-
-## Descrição
-Enviar a frase “Brasilia the capital of Brazil.” para análise.
-
-## Resultado esperado
-Exibir o resultado e as fontes encontradas.
-
-## Resultado real
-O app apresentou a frase, classificação sustentada, justificativa e cinco fontes. O texto perdeu a palavra “is” durante a entrada automatizada; o resultado corresponde à frase que foi efetivamente enviada.
-
-## Passou? S/N
-S para envio e exibição. A frase digitada diferiu da frase pretendida.
-
----
-
-## Número do teste
-4
-
-## Descrição
-Abrir o histórico no Android após o envio.
-
-## Resultado esperado
-Encontrar a análise recém-criada.
-
-## Resultado real
-O histórico exibiu “Brasilia the capital of Brazil.”. O mesmo registro também apareceu na web com a mesma conta.
-
-## Passou? S/N
-S
-
----
-
-## Número do teste
-5
-
-## Descrição
-Executar os testes automatizados Flutter.
-
-## Resultado esperado
-Passar os testes de interface, cancelamento, envio de print e validação de imagem.
-
-## Resultado real
-Os quatro testes passaram. As respostas da API e os canais de captura nesses testes foram simulados.
-
-## Passou? S/N
-S
-
-Captura com sobreposição, seleção de imagem real, exclusão pelo Android e login desde o início permanecem pendentes.
+Nessa rodada ficaram pendentes a captura por sobreposição em aparelho, a seleção de imagem real, a exclusão pelo Android e o login desde o início. [Testes de login](login.md) · [Verificações posteriores na auditoria](../auditoria.md)

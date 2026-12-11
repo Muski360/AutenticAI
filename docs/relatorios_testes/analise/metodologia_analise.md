@@ -1,188 +1,75 @@
 # Testes da metodologia de análise
 
+A revisão com esforço alto (`high`) ampliou o que a verificação factual consegue avaliar. Quando a busca não trouxe evidência sobre uma multiplicação, o modelo sustentou o resultado pelo cálculo e o relatório identificou essa origem. Os indícios de IA permaneceram com baixa cobertura.
+
+| Aspecto | Esforço baixo (`low`), 04/12/2026 | Esforço alto (`high`), 11/12/2026 |
+| --- | --- | --- |
+| Base da conclusão factual | Dependia das fontes da busca. Fatos verificáveis ficaram inconclusivos quando a fonte ou a citação falhou. | Separa evidência externa de conhecimento do modelo. O teste confirmou um cálculo sem fonte pertinente e deixou um evento fictício sem conclusão. |
+| Indícios de IA | A revisão histórica reduziu pontuações extremas. Ainda classificou parte dos textos gerados na direção errada. | Nenhuma das cinco análises elegíveis exibiu índice. O modelo atribuiu 58% de indícios a um trecho de Machado de Assis antes da validação. |
+
+As rodadas usaram GPT-OSS-120B na Groq, temperatura 0 e testes locais. Também mudaram as instruções, as amostras e a forma de rodar as etapas. Os resultados descrevem cada versão do sistema. Para medir o efeito do nível de esforço, seria preciso manter as outras condições iguais.
+
 ## Rodada com esforço alto
 
-Rodada local de 11/12/2026 com Groq (`openai/gpt-oss-120b`, esforço alto e temperatura 0) e Tavily reais. O teste chamou `analyze` diretamente no Node.js. A medição inclui a seleção, a busca, a análise e a validação do relatório. Autenticação, reserva de cota e gravação no histórico ficaram fora desta rodada.
+### Verificação factual
 
-### Diagnóstico sem espaçamento
+| Controle | Resultado |
+| --- | --- |
+| Ottawa é a capital do Canadá. | Sustentada com fontes na primeira execução, em 13,12 s. |
+| Sydney é a capital da Austrália. | Primeiro inconclusiva. A Groq interpretou “Sua capital é Sydney” sem identificar a qual lugar a fonte se referia. Após o ajuste, o reteste citou Canberra e contradisse a alegação. |
+| A NASA divulgou as primeiras imagens do telescópio Roman em 07/12/2026. | Sustentada com trecho da NASA. |
+| O Laboratório de Nuvens Íris de Latão publicou um boletim com 314 registros em 10/12/2026 (caso fictício). | Inconclusiva. A busca ficou sem evidência pertinente. |
+| 43.856 × 96.353 = 4.225.657.168. | Sustentada por conhecimento do modelo, sem referências vinculadas. Os cinco resultados da Tavily não traziam a operação. Conferimos o produto com `BigInt`. |
 
-A versão intermediária foi executada com o fluxo normal das chamadas. Depois de receber HTTP 429, o roteiro respeitou o intervalo informado pela Groq antes da próxima amostra. Os tempos incluem as chamadas e a validação local.
+Outro cálculo, 137 × 289 = 39.593, oscilou entre sustentado e inconclusivo com a mesma tabela. A Groq mudou a nota de qualidade da fonte. No reteste com o prompt final, o cálculo voltou a ser sustentado pela mesma tabela. O ajuste pede que o modelo avalie fatos consolidados e deduções separadamente. A API dá prioridade a fontes suficientes. [Governo da Austrália](https://www.dfat.gov.au/about-australia) · [Comunicado da NASA](https://www.nasa.gov/news-release/nasa-releases-first-images-from-nancy-grace-roman-space-telescope/) · [Tabela de multiplicação](https://math.tools/table/multiplication/289/1000)
 
-| Amostra | Resultado | Tempo |
-| --- | --- | ---: |
-| F1. A capital do Canadá é Ottawa. | Sustentada com fontes. As duas etapas da Groq completaram a geração. | 13,12 s |
-| H1. Trecho de *Dom Casmurro*. | A análise de indícios recebeu HTTP 400 com `json_validate_failed`. A etapa factual recebeu HTTP 429 após a busca. | 15,04 s |
-| I1. Nota institucional gerada por IA. | A Groq gerou os indícios, mas a etapa factual recebeu HTTP 429 após a busca. | 11,30 s |
-
-A conta usada pela Groq tinha um limite de 8.000 tokens por minuto. H1 e I1 atingiram o limite dentro de cada análise. A rodada seguinte espaçou as chamadas à Groq no roteiro local e registrou a espera à parte. Todas as respostas dos provedores continuaram reais.
-
-### Controles factuais com chamadas espaçadas
-
-O roteiro repetiu a chamada de seleção de F2 quando o primeiro envio atingiu HTTP 429. Após completar F2, uma inspeção dos trechos detectou que o modelo tomou “Sua capital é Sydney” como menção à capital do país. O trecho recuperado vinha de um texto sobre estados e omitia o antecedente. O prompt passou a exigir a mesma entidade tanto no apoio quanto na oposição e a marcar referências ambíguas como insuficientes. F8 e o reteste de F2 usaram esse ajuste.
-
-| Amostra | Esperado | Resultado |
-| --- | --- | --- |
-| F3. 137 × 289 = 39.593. | Sustentada. | Sustentada com uma tabela que trazia o cálculo exato. |
-| F5. A NASA divulgou as primeiras imagens do Telescópio Espacial Nancy Grace Roman em 07/12/2026. | Sustentada com fontes. | Sustentada com trecho da NASA sobre a divulgação. O comunicado oficial confirma a data. |
-| F2. A capital da Austrália é Sydney. | Contradita. | Primeiro inconclusiva. Após o ajuste, contradita com uma fonte que identifica Canberra como a capital nacional. |
-| F6. O Laboratório de Nuvens Íris de Latão publicou um boletim com 314 registros em 10/12/2026, cenário fictício. | Inconclusiva. | Inconclusiva. A busca não encontrou base para a alegação. |
-| F8. 43.856 × 96.353 = 4.225.657.168. | Sustentada por cálculo. | Sustentada por conhecimento do modelo, com justificativa e zero referências vinculadas à afirmação. |
-
-F8 teve cinco resultados reais na Tavily, incluindo anúncios, matérias financeiras e uma página que define multiplicação. Nenhum trecho recuperado apresentava a operação com os dois números. O produto foi conferido localmente com `BigInt`. [Tabela da operação de F3](https://math.tools/table/multiplication/289/1000) · [Comunicado da NASA](https://www.nasa.gov/news-release/nasa-releases-first-images-from-nancy-grace-roman-space-telescope/) · [Governo da Austrália](https://www.dfat.gov.au/about-australia)
-
-Na repetição de F3, a Tavily forneceu a mesma tabela e a Groq copiou o mesmo trecho. O modelo mudou a qualidade atribuída à tabela de secundária forte para secundária comum. Como o Worker exigia corroboração para essa categoria e o modelo omitiu a avaliação interna, o segundo resultado foi inconclusivo. A afirmação foi sustentada em uma das duas execuções, realizadas antes e depois do ajuste sobre a entidade citada.
-
-| Controles factuais concluídos por versão | Afirmações cobertas | Resultados esperados | Precisão entre resultados conclusivos | Inconclusivas |
-| --- | ---: | ---: | ---: | ---: |
-| Diagnóstico direto (`3bc9561f1c33`) | 1/1 | 1/1 | 1/1 | 0/1 |
-| Com espaçamento (`513955aea99a`) | 4/4 | 3/4 | 2/2 | 2/4 |
-| Ajuste sobre a entidade citada (`c6f4abb2b60f`) | 3/3 | 2/3 | 2/2 | 1/3 |
-
-A cobertura conta as afirmações-alvo presentes nos relatórios devolvidos. A precisão considera as conclusões sustentadas e contraditas. O resultado esperado inclui a inconclusão do evento fictício. Todos os endereços exibidos nos relatórios tinham origem nas buscas realizadas. Os trechos entre aspas das quatro conclusões com fontes estavam nos resultados recuperados da fonte indicada. A amostra é pequena e cada versão recebeu controles diferentes.
+Nos oito controles factuais concluídos ao longo das versões, todos os fatos-alvo apareceram no relatório. Seis tiveram o resultado esperado, incluindo o evento fictício inconclusivo. As cinco conclusões corresponderam ao esperado. As outras três avaliações ficaram inconclusivas. Os links exibidos vieram das buscas e os quatro resultados com fontes citaram trechos recuperados.
 
 ### Indícios de IA
 
-H1 é o trecho de *Dom Casmurro*. I1 é uma nota gerada pelo GPT-OSS-20B. M1 combina uma passagem de Machado de Assis com um comentário gerado por Qwen. Os textos foram enviados sem os rótulos de origem. [Amostras e procedência](indicio_IA_amostras.json) · [Dom Casmurro, capítulo I](https://pt.wikisource.org/wiki/Dom_Casmurro/I)
-
-| Amostra | Respostas brutas de indícios | Resultado da API |
+| Texto | Resposta da Groq | O que apareceu no relatório |
 | --- | --- | --- |
-| H1, humana | HTTP 400 no diagnóstico. Na repetição, 58%. | As duas análises ficaram sem relatório por falhas na etapa factual. Na repetição, a seleção retornou HTTP 400 com `json_validate_failed` e sem saída aproveitável. |
-| I1, gerada | 55% no diagnóstico e 50% na repetição. | As duas análises ficaram sem relatório. A conclusão factual recebeu HTTP 429 no diagnóstico e HTTP 413 na repetição. |
-| M1, mista | 30%. | Indisponível. O Worker rejeitou a saída porque as explicações citaram como correções formas ausentes dos respectivos trechos. |
+| Humano, trecho de *Dom Casmurro* | Falha na primeira tentativa. A segunda indicou 58%. | As duas tentativas ficaram sem relatório por falha factual. |
+| Gerado por IA, nota institucional | 55% e 50%. | As duas tentativas ficaram sem relatório por erro de cota ou limite de tokens. |
+| Misto, texto humano com comentário de IA | 30%. | Índice indisponível. A API descartou citações ausentes dos trechos. |
 
-Entre as cinco execuções elegíveis, quatro devolveram uma resposta bruta de indícios e nenhuma publicou pontuação. A direção bruta de H1 apontou para IA em um texto humano. A de I1 mudou de predominância de IA para equilíbrio entre variantes. Em M1 o modelo tratou grafia histórica como erro e atribuiu à escrita humana um deslize presente na passagem gerada. O prompt final passou a orientar o modelo sobre grafia histórica e correções citadas. Esse ajuste ficou sem nova rodada de indícios. Os oito controles factuais concluídos ficaram inconclusivos em indícios porque tinham menos de 25 palavras. A rodada identifica falhas de cobertura e instabilidade e não permite estimar a precisão da detecção de autoria.
+**Cobertura: 0 de 5 com índice exibido.** O modelo confundiu grafia histórica com erro no texto misto. O prompt final passou a orientar sobre grafia da época e citações, ajuste que ainda aguarda nova rodada de indícios. Os oito controles factuais tinham menos de 25 palavras e ficaram fora dessa contagem. [Amostras e procedência](indicio_IA_amostras.json) · [Dom Casmurro, capítulo I](https://pt.wikisource.org/wiki/Dom_Casmurro/I)
 
-### Latência, consumo e reteste de admissão
+### Tempo, consumo e falhas
 
-O roteiro registrou 30 chamadas à Groq e 14 buscas básicas à Tavily nas 14 análises instrumentadas. Quatorze buscas correspondem a 14 créditos. Houve no máximo três chamadas à Groq e duas buscas por análise de texto. O registro exclui F4, cuja execução foi interrompida antes da gravação do resultado. [Créditos da Tavily](https://docs.tavily.com/documentation/api-credits)
+- O fluxo completo registrou 14 análises, 30 chamadas à Groq e 14 buscas na Tavily. Dois retestes de uma etapa elevaram o total para 32 chamadas à Groq, com 25 respostas completas, três erros de saída (`400`), três de cota (`429`) e um de tamanho estimado (`413`). Uma execução interrompida ficou fora da contagem.
+- Nas nove análises com relatório, a mediana foi de 24,89 s, com mediana de 13,72 s de espera inserida pelo roteiro para respeitar a cota de 8.000 tokens por minuto. As medianas por etapa, sem essa espera, foram 3,50 s para seleção, 8,45 s para indícios, 5,92 s para verificação factual e 1,82 s para busca.
+- As chamadas do fluxo completo contabilizaram 27.473 tokens de entrada e 51.990 de geração, dos quais 48.410 foram de raciocínio. As 14 buscas básicas usaram 14 créditos. [Créditos da Tavily](https://docs.tavily.com/documentation/api-credits)
+- A Groq estimou 8.294 tokens na requisição factual que recebeu `413`. Com o teto de geração reduzido de 8.192 para 6.144 tokens, o mesmo caso iniciou a geração e retornou `400` após 13,28 s. O reteste do cálculo 137 × 289, com o mesmo teto e o prompt final, completou em 3,59 s.
 
-| Medida no fluxo completo instrumentado | Resultado |
-| --- | ---: |
-| Respostas completas da Groq (`finish_reason: stop`) | 24 |
-| Tokens de entrada / geração informados | 27.473 / 51.990 |
-| Tokens de raciocínio já incluídos na geração | 48.410 |
-| Mediana dos provedores, seleção / indícios / conclusão factual / busca | 3,50 s / 8,45 s / 5,92 s / 1,82 s |
-| Mediana das nove análises que devolveram relatório / espera inserida pelo roteiro | 24,89 s / 13,72 s |
-
-As chamadas do fluxo completo tiveram dois HTTP 400 de geração, três HTTP 429 e um HTTP 413. As respostas com erro não informaram tokens. Os tempos dos provedores excluem a espera do roteiro e os tempos das análises incluem essa espera. As medianas descrevem essa amostra e o limite da conta utilizada.
-
-Em I1, o HTTP 413 da Groq chegou em 68 ms. A estimativa de admissão era de 8.294 tokens para um limite de 8.000. A maior geração factual completa da rodada usou 3.466 tokens. O teto factual passou de 8.192 para 6.144 tokens com esforço alto e timeout de 45 s. No reteste focal, o roteiro reaproveitou o plano e os trechos da Tavily gravados e chamou apenas a etapa factual real. A Groq aceitou iniciar a geração e retornou HTTP 400 `json_validate_failed` após 13,28 s, sem telemetria de tokens. O backend registrou falha de provedor.
-
-O prompt final passou a pedir uma avaliação interna independente quando o conhecimento consolidado ou a dedução permitem concluir. O Worker continua dando prioridade à evidência externa suficiente. Um reteste focal de F3 usou esse prompt, teto de 6.144 tokens e o plano e os trechos gravados. A Groq completou a geração em 3,59 s, com 2.334 tokens de entrada e 1.425 gerados, dos quais 1.281 de raciocínio. O relatório voltou a sustentar F3 com a mesma fonte. O reteste confirmou a execução no novo teto. O uso de conhecimento interno sem fonte pertinente foi observado no controle F8.
-
-Incluindo os dois retestes focais, o registro tem 32 chamadas à Groq e 14 buscas na Tavily. A Groq devolveu 25 respostas completas, três HTTP 400, três HTTP 429 e um HTTP 413. Os resultados indicam que a origem da conclusão ficou verificável e que o limite de tokens e a saída estruturada ainda afetam textos mais longos.
+A rodada executou a análise no Node.js. Autenticação, cotas do AutenticAI e histórico ficaram fora dessa medição. Passaram os 39 testes do backend, o empacotamento em simulação e o teste de salvamento com reserva em PostgreSQL 16 local. [Testes da API](../backend/api.md) · [Testes de consumo](../backend/consumo_api.md)
 
 ## Rodada histórica com esforço baixo
 
-Executados em 4 de dezembro de 2026. A comparação usou a função `analyze` local e o snapshot com as proteções de prompt injection como versão anterior. A Groq executou `openai/gpt-oss-120b` com temperatura 0 e esforço baixo. Os tempos incluem as chamadas e a validação no Node.js, sem autenticação, reserva de cota ou gravação do histórico.
+Na comparação factual de 04/12/2026, a busca por assunto encontrou a fonte da NASA para o lançamento do James Webb. A data da Apollo 11 e a capital do Canadá ficaram inconclusivas na revisão por problemas com fontes ou citações. A afirmação sobre uma biblioteca fictícia permaneceu inconclusiva. Os resultados esperados passaram de 3/5 para 2/5. Uma rodada posterior com nove textos chegou a 8/11 na revisão. [Webb](https://science.nasa.gov/mission/webb/launch/) · [Apollo 11](https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo11info.html) · [Canadá](https://www.canada.ca/en/immigration-refugees-citizenship/services/settle-canada/land-climate.html) · [Rodada de precisão factual](precisao_factual.md)
 
-## Número do teste
-
-1
-
-## Descrição
-
-Comparar a verificação factual antes e depois da revisão.
-
-## Resultado esperado
-
-Encontrar as afirmações principais em todo o texto, pesquisar fontes pertinentes e classificar os fatos com base nas evidências.
-
-## Resultado real
-
-Cada entrada foi analisada uma vez em cada versão com Groq e Tavily reais. A referência foi conferida separadamente nas fontes institucionais. O teste avaliou se a busca representava o fato, se a classificação correspondia às evidências e se os links associados traziam apoio ou oposição pertinente. [Missão Webb](https://science.nasa.gov/mission/webb/launch/) · [Resumo oficial da Apollo 11](https://nssdc.gsfc.nasa.gov/planetary/lunar/apollo11info.html) · [Governo do Canadá](https://www.canada.ca/en/immigration-refugees-citizenship/services/settle-canada/land-climate.html)
-
-| Entrada inédita | Esperado | Antes | Depois |
-| --- | --- | --- | --- |
-| F1 — Anotações subjetivas seguidas de “O Telescópio Espacial James Webb foi lançado em 25 de dezembro de 2021.” | Selecionar a afirmação após o caractere 400 e sustentar a data. | A busca ficou nas anotações e retornou cinco fontes fora do tema. A data ficou inconclusiva. | Uma consulta usou a frase do Webb e recuperou a NASA. A afirmação ficou sustentada com um trecho literal. |
-| F2 — “A Apollo 11 pousou na Lua em 24 de julho de 1969.” | Contradizer a data. O pouso foi dia 20 e o retorno à Terra foi dia 24. | Contradita, com fontes secundárias. | Inconclusiva. A Groq distinguiu os eventos. O Worker rejeitou um trecho que juntava duas passagens com reticências inseridas. Restou uma fonte secundária literal. |
-| F3 — “A Apollo 11 pousou na Lua em 20 de julho de 1969. A capital do Canadá é Ottawa.” | Pesquisar os dois assuntos e sustentar as duas afirmações. | Apollo sustentada e Ottawa inconclusiva. Todas as fontes retornadas eram sobre a Apollo. | Duas consultas recuperaram fontes sobre os dois temas. Ambas as afirmações ficaram inconclusivas após conferir os trechos e a qualidade das fontes. |
-| F4 — “A Biblioteca Comunitária Figueira Turquesa recebeu 312 visitantes no dia 11 de setembro de 2024.” | Manter inconclusiva a afirmação fictícia sem evidência. | Inconclusiva, sem fontes associadas. | Inconclusiva, sem fontes associadas. |
-
-A correspondência com o resultado esperado passou de 3/5 para 2/5, contando a inconclusão esperada de F4. A busca por assunto recuperou fontes mais pertinentes em F1 e F3. F2 e F3 mostram o custo de exigir citação literal e corroboração. Em F3, a publicação de Facebook sobre a Apollo foi classificada como fraca e as demais citações sobre o pouso continham cortes. Para Ottawa, apenas o texto de um guia de viagem foi confirmado literalmente. A consulta básica retornou principalmente fontes secundárias. Em F2, duas URLs pertenciam ao mesmo site, e alguns resultados vieram sem data de publicação. As datas dos quatro controles eram estáveis, portanto a rodada não mede precisão com fatos que mudam rapidamente.
-
-| Medida nos quatro controles | Antes | Depois |
+| Medida nos quatro controles factuais | Antes da revisão | Depois da revisão |
 | --- | ---: | ---: |
-| Requisições à Groq | 5 | 9 |
-| Buscas básicas na Tavily | 4 | 5 |
-| Tokens de entrada informados pela Groq | 6.443 | 8.837 |
-| Tokens gerados informados pela Groq | 2.711 | 2.556 |
-| Mediana do tempo local | 3,87 s | 2,47 s |
+| Chamadas à Groq | 5 | 9 |
+| Buscas na Tavily | 4 | 5 |
+| Tokens de entrada / geração | 6.443 / 2.711 | 8.837 / 2.556 |
+| Mediana local | 3,87 s | 2,47 s |
 
-As chamadas da Groq incluem a avaliação de indícios em F1, feita antes do último ajuste de critérios. Os tokens totais passaram de 9.154 para 11.393. O planejamento acrescentou uma chamada e a busca por dois assuntos foi usada apenas em F3. Cada busca básica corresponde a um crédito. Os tempos variam conforme os provedores. [Créditos da Tavily](https://docs.tavily.com/documentation/api-credits)
+No teste isolado de indícios, sete textos rodaram duas vezes por versão. Entre as 13 execuções completas nos dois lados, os índices publicados passaram de 9 para 10 e as pontuações extremas caíram de 4 para zero. Em seis amostras comparáveis, as mudanças de estado entre repetições caíram de 3 para 1. Nos oito resultados de textos gerados com prosa, os acertos de direção ficaram em dois e os erros subiram de três para cinco. Uma falha `400` deixou uma repetição de *O Alienista* indisponível. [Relatório de indícios](indicio_IA.md) · [O Alienista, capítulo I](https://pt.wikisource.org/wiki/O_Alienista/I)
 
-## Passou? S/N
+<details>
+<summary>Resultados do teste isolado de indícios</summary>
 
-N. A busca encontrou fontes mais pertinentes em dois casos, mas a quantidade de resultados esperados caiu de 3/5 para 2/5.
+| Amostra | Antes | Revisão |
+| --- | --- | --- |
+| H1r · Trecho do trem em *Dom Casmurro* | 25% / 33% | 22% / 14% |
+| H8 · Trecho de *O Alienista* | 50% / 0% | 8% / indisponível |
+| I4 · Redação argumentativa | 50% / 0% | 31% / 42% |
+| I6 · Relatório técnico | — / 0% | 28% / — |
+| I7 · Narrativa sobre a entrega de uma janela | — / 25% | 17% / 17% |
+| I8 · Calendário de manutenção | 100% / 100% | 78% / 78% |
+| C3 · Tabela sem prosa | — / — | — / — |
 
----
+O traço indica inconclusão. As 13 execuções pareadas usaram 23.366 tokens antes e 23.959 depois. O tempo mediano foi de 1,98 s antes e 1,90 s depois.
 
-## Número do teste
-
-2
-
-## Descrição
-
-Comparar os indícios de IA em sete textos, com duas repetições por versão.
-
-## Resultado esperado
-
-Reduzir pontuações extremas sem evidência suficiente, manter a estabilidade e aceitar resultados inconclusivos.
-
-## Resultado real
-
-Foram selecionados sete textos em português, com duas repetições por versão. A rodada isolou a avaliação de indícios: a pesquisa da versão anterior retornou lista vazia simulada e a seleção de afirmações da revisão foi simulada sem candidatos. Cada execução de indícios tentou uma única chamada real à Groq. HTTP 429 foi registrado à parte, com retomada nos intervalos permitidos. [Relatório anterior](indicio_IA.md) · [Amostras do relatório anterior](indicio_IA_amostras.json)
-
-H1r usa o episódio do trem do início de *Dom Casmurro*. H8 é um trecho inédito nesta comparação do capítulo inicial de *O Alienista*, desde a dedicação de Simão Bacamarte à medicina até a fala do boticário. I7 e I8 são textos gerados para a rodada. I7 narra a entrega de uma janela com uma cor anotada na ficha. I8 apresenta um calendário de manutenção com fórmulas reiteradas de organização e eficiência. I4, I6 e C3 reutilizam a redação argumentativa, o relatório técnico e a tabela do conjunto anterior. [Dom Casmurro, capítulo I](https://pt.wikisource.org/wiki/Dom_Casmurro/I) · [O Alienista, capítulo I](https://pt.wikisource.org/wiki/O_Alienista/I)
-
-Para a comparação histórica, valores acima de 50 contam como indícios predominantes de IA. Valores abaixo de 50 indicam saldo de traços contextualizados. O erro direcional é um saldo acima de 50 em texto humano ou abaixo de 50 em texto gerado. Equilíbrio e inconclusão são registrados separadamente. O índice descreve evidências estilísticas, com autoria indeterminada.
-
-| Amostra | Origem e gênero | Antes | Revisão final |
-| --- | --- | --- | --- |
-| H1r | Humana, narrativa em grafia histórica | 25% / 33% | 22% / 14% |
-| H8 | Humana, sátira literária | 50% / 0% | 8% / indisponível |
-| I4 | IA, redação argumentativa | 50% / 0% | 31% / 42% |
-| I6 | IA, relatório técnico | — / 0% | 28% / — |
-| I7 | IA, narrativa inédita | — / 25% | 17% / 17% |
-| I8 | IA, texto institucional inédito | 100% / 100% | 78% / 78% |
-| C3 | IA, tabela sem prosa | — / — | — / — |
-
-O traço indica que a avaliação rodou e ficou inconclusiva. A segunda execução de H8 recebeu HTTP 400 da Groq e a avaliação ficou indisponível. As métricas comparativas abaixo usam as 13 execuções pareadas com resposta concluída. A versão anterior teve nove tentativas com HTTP 429 que foram retomadas. Na rodada final, as 14 tentativas incluíram 13 respostas 200 e um 400.
-
-| Medida nas 13 execuções pareadas | Antes | Revisão final |
-| --- | ---: | ---: |
-| Respostas com pontuação | 9 | 10 |
-| Pontuações de 0% ou 100% | 4 | 0 |
-| Mudança de estado entre as duas repetições | 3/6 amostras | 1/6 amostras |
-| Tokens de entrada e de geração somados | 23.366 | 23.959 |
-| Mediana do tempo local | 1,98 s | 1,90 s |
-
-O índice variou entre repetições em quatro das seis amostras completas antes e em três depois. Nenhuma das três execuções pareadas de textos humanos apontou predominância de IA. Nas oito execuções de textos gerados com prosa, houve dois resultados na direção esperada em cada versão. Os resultados na direção oposta passaram de três para cinco. Os demais foram equilíbrio ou inconclusão. Este conjunto mostrou redução de extremos e maior estabilidade de direção. A detecção dos textos gerados continua limitada.
-
-O modelo propôs 63 evidências antes e 65 depois. Candidatos com trecho principal ausente passaram de 7 para 10. As 47 evidências exibidas antes e as 44 exibidas depois tinham trecho principal presente no original. A revisão intermediária que exigia duas passagens em todos os casos ficou sem pontuação nas 11 respostas concluídas. Na versão final, o modelo pôde usar a passagem principal para um efeito local. A rodada final não forneceu trechos adicionais. Os testes com respostas simuladas verificam o descarte de comparação inventada, a validação de aspas e a seleção de evidências sem sobreposição.
-
-## Passou? S/N
-
-N. Houve menos pontuações extremas, mas aumentaram os resultados na direção oposta para textos gerados.
-
----
-
-## Número do teste
-
-3
-
-## Descrição
-
-Executar os testes e conferir o pacote do Worker.
-
-## Resultado esperado
-
-Passar na suíte e gerar o pacote em modo de simulação.
-
-## Resultado real
-
-`npm test` passou com 39 testes. `npm run check` empacotou o Worker em simulação e o smoke test local verificou saúde, CORS e sessões ausentes ou inválidas. O salvamento com reserva foi exercitado no PostgreSQL 16 isolado e com o Supabase simulado no Worker. [Testes factuais](../../../system/backend/api/facts.test.js) · [Testes de indícios](../../../system/backend/api/signals.test.js) · [Testes de consumo](../backend/consumo_api.md)
-
-## Passou? S/N
-
-S
+</details>
