@@ -20,7 +20,7 @@ export async function requestAnalysis(api, token, path, options = {}) {
   const headers = new Headers(options.headers);
   headers.set("authorization", `Bearer ${token}`);
   // O prazo da análise inclui os provedores e a reserva, gravação ou estorno.
-  const timeout = options.method === "POST" ? (path === "/analises" ? 175_000 : 135_000) : 25_000;
+  const timeout = options.method === "POST" ? (path === "/analises" ? 310_000 : 135_000) : 25_000;
   const deadline = AbortSignal.timeout(timeout);
   const signal = options.signal ? AbortSignal.any([options.signal, deadline]) : deadline;
   const response = await fetch(new URL(path, api), {

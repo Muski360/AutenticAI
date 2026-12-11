@@ -18,7 +18,7 @@ Verificar informações encontradas na internet pode exigir tempo e consultas a 
 | RF08 | Consultar e excluir as próprias análises no histórico. |
 | RF09 | Informar processamento, inconclusão, indisponibilidade técnica e permissões negadas. |
 | RF10 | Comparar os planos e apresentar o plano atual da conta. |
-| RF11 | Selecionar esforço na web e no Android, com acesso aos níveis demonstrativos conforme o plano. |
+| RF11 | Selecionar Leve ou Médio na web, na extensão e no Android, conforme o plano. Web e Android também mostram Alto e Ultra como demonstração. |
 | RF12 | Demonstrar a ativação do Plus por PIX para uma conta autenticada quando o modo demonstrativo estiver habilitado. |
 | RF13 | Alterar o nome e a preferência de confirmação, consultar conta, faturamento demonstrativo e utilização na web e no Android. |
 
@@ -44,16 +44,16 @@ Classificar afirmações como **sustentadas, contraditas, com evidências mistas
 | Extensão | Chrome Manifest V3 |
 | Android | Flutter e integração nativa para sobreposição e captura |
 | Dados e login | PostgreSQL e autenticação Google ou e-mail e senha no Supabase |
-| Análise e pesquisa | Groq (`openai/gpt-oss-120b`) e Tavily Search |
+| Análise e pesquisa | Groq (`openai/gpt-oss-120b`), Gemini (`gemini-3.8-flash`) e Tavily Search |
 
-O processamento disponível é o **Light (Leve)**. Na web e no Android, Médio, Alto e Ultra estão disponíveis no Plus como seleções demonstrativas e usam o mesmo processamento Leve. Investigações mais aprofundadas para esses níveis são propostas futuras, sem recursos ou modelos definidos.
+O **Leve** usa Groq nas etapas textuais e o **Médio** usa Gemini. Os dois níveis usam Groq para transcrever prints e Tavily para pesquisar fontes. Alto e Ultra executam Leve na demonstração.
 
 | Benefício | Gratuito | Plus |
 |---|---|---|
 | Preço | R$ 0 | R$ 20/mês |
 | Cota de verificações por conta | 3 por dia | Sem cota comercial |
 | Verificação de informações e indícios de IA | Sim | Sim |
-| Esforços disponíveis | Leve | Leve, Médio, Alto e Ultra demonstrativos |
+| Esforços disponíveis | Leve | Leve e Médio. Alto e Ultra são demonstrativos na web e no Android. |
 
 O checkout é uma simulação sem cobrança. A extensão abre o checkout web em outra aba. Ambos os planos seguem os limites técnicos de frequência, concorrência e capacidade do serviço. [Regras de cota e ativação](../system/backend/README.md#planos-e-cotas)
 

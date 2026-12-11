@@ -8,7 +8,7 @@ Os títulos nomeiam a tarefa ou a seção. Avisos de envio e permissões ficam j
 
 No acesso, o formulário usa campos rotulados e o botão azul profundo. O botão Google fica junto ao formulário, com contorno e um divisor. Na confirmação de cadastro, o campo do código ocupa o lugar da senha.
 
-Na web e no Android, o seletor de esforço aparece junto à entrada. Ultra recebe destaque em roxo, e a mensagem informa quando a escolha exige Plus ou é demonstrativa. A comparação de planos usa cartões e identifica o plano atual. O checkout identifica a simulação e apresenta o QR Code PIX como ilustrativo.
+Na web e no Android, o seletor de esforço aparece junto à entrada. Ultra recebe destaque em roxo, e a mensagem informa quando a escolha exige Plus ou é demonstrativa. Na extensão, a prévia oferece Leve e Médio com um seletor nativo. A comparação de planos usa cartões e identifica o plano atual. O checkout identifica a simulação e apresenta o QR Code PIX como ilustrativo.
 
 ## Elementos principais
 

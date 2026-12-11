@@ -138,7 +138,7 @@ class _PlansViewState extends State<PlansView> {
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    'Médio, Alto e Ultra são demonstrativos. Toda análise usa o esforço Leve.',
+                    'Médio usa Gemini na análise textual. Alto e Ultra são demonstrativos e usam o esforço Leve.',
                     style: TextStyle(color: muted),
                   ),
                 ],

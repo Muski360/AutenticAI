@@ -192,7 +192,7 @@ class AnalysisApi {
     // O prazo da análise inclui os provedores e a reserva, gravação ou estorno.
     final timeout = Duration(
       seconds: request.method == 'POST'
-          ? (request.url.path == '/analises' ? 175 : 135)
+          ? (request.url.path == '/analises' ? 310 : 135)
           : 25,
     );
     final response = await _client

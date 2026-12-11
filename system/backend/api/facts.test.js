@@ -38,10 +38,11 @@ test('pesquisa o fato sem o resultado em disputa e limita as buscas a dois assun
     const data = JSON.parse(request.messages[1].content);
     if (name === 'analise_ia') return completion({ pontuacao: null, evidencias: [] });
     if (name === 'afirmacoes') {
-      assert.equal(data.frases.join(' '), text.replace(/\s+/gu, ' '));
+      const sentences = Object.values(data.frases);
+      assert.equal(sentences.join(' '), text.replace(/\s+/gu, ' '));
       return completion({ afirmacoes: [
-        { frase: data.frases.indexOf(claim) + 1, texto: claim, grupo: 1, consulta: 'O observatório abriu' },
-        { frase: data.frases.indexOf(second) + 1, texto: second, grupo: 2, consulta: 'Palavras inventadas para a consulta.' },
+        { frase: sentences.indexOf(claim) + 1, texto: claim, grupo: 1, consulta: 'O observatório abriu' },
+        { frase: sentences.indexOf(second) + 1, texto: second, grupo: 2, consulta: 'Palavras inventadas para a consulta.' },
         { frase: 999, texto: 'Afirmação que não ocorre no original.', grupo: 2, consulta: null },
       ] });
     }
@@ -78,6 +79,31 @@ test('uma amostra sem afirmação verificável não consome busca nem checagem f
   const question = await analyze(env, { text: 'Existe vida em Marte? Mostre o céu.' });
   assert.deepEqual(question.afirmacoes, []);
   assert.equal(mocked.mock.callCount(), 2);
+});
+
+test('consulta uma vez quando dois grupos pedem o mesmo trecho', async t => {
+  const first = 'A Lua orbita a Terra.';
+  const second = 'A Lua apresenta fases.';
+  const queries = [];
+  t.mock.method(globalThis, 'fetch', async (url, { body }) => {
+    const request = JSON.parse(body);
+    if (new URL(url).hostname === 'api.tavily.com') {
+      queries.push(request.query);
+      return Response.json({ results: [] });
+    }
+    if (request.response_format.json_schema.name === 'afirmacoes') {
+      return completion({ afirmacoes: [
+        { frase: 1, texto: null, grupo: 1, consulta: 'A Lua' },
+        { frase: 2, texto: null, grupo: 2, consulta: 'A Lua' },
+      ] });
+    }
+    assert.equal(request.response_format.json_schema.name, 'relatorio');
+    assert.deepEqual(JSON.parse(request.messages[1].content).afirmacoes.map(item => item.texto), [first, second]);
+    return completion({ afirmacoes: [] });
+  });
+  const report = await analyze(env, { text: `${first}\n${second}` });
+  assert.deepEqual(queries, ['A Lua']);
+  assert.deepEqual(report.afirmacoes.map(item => item.texto), [first, second]);
 });
 
 test('recupera a frase apontada sem pesquisar a paráfrase e trata seleções inválidas como falha', async t => {

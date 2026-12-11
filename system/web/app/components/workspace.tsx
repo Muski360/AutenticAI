@@ -34,6 +34,9 @@ export function Workspace({ api, token }: { api: string; token: string }) {
   const imageUrl = displayed && "file" in displayed ? displayed.url : undefined;
   const phase = submission?.report ? "result" : submission?.error ? "error" : submission ? "pending" : "editor";
   const canAnalyze = effort === "leve" || plan?.esforcos.includes(effort);
+  const providerNotice = effort === "medio"
+    ? "O Gemini analisa o texto e a Groq transcreve os prints. A Tavily pesquisa as fontes."
+    : "A Groq processa o conteúdo. A Tavily pesquisa as fontes.";
 
   useEffect(() => {
     if (phase !== "editor") return;
@@ -187,7 +190,7 @@ export function Workspace({ api, token }: { api: string; token: string }) {
                 : preview.url && <div className={styles.previewImage}>
                     <Image className="preview" src={preview.url} alt="Print selecionado para análise" width={640} height={480} unoptimized />
                   </div>}
-              <p className={`guide ${styles.consent}`}><Icon name="lock" /> Ao confirmar, você envia o conteúdo à Groq e à Tavily. O histórico privado guarda o texto e o relatório.</p>
+              <p className={`guide ${styles.consent}`}><Icon name="lock" /> {providerNotice} O histórico privado guarda o texto e o relatório.</p>
             </div>
             <div className={styles.editorActions}>
               <button type="button" onClick={() => {
@@ -250,7 +253,7 @@ export function Workspace({ api, token }: { api: string; token: string }) {
                 <div className={styles.effortMessage} id="effort-message" role="status">
                   {effort !== "leve" && (
                     <p key={effort}>
-                      {canAnalyze ? "Esforço demonstrativo, leve como padrão" : plan ? (
+                      {canAnalyze ? (effort === "medio" ? "Análise textual com Gemini" : "Esforço demonstrativo, usa o Leve") : plan ? (
                         <>Você precisa do plano pago para isso. <Link href="/planos">Ver planos</Link></>
                       ) : plan === null ? "Não foi possível consultar seu plano." : "Consultando seu plano…"}
                     </p>
@@ -259,7 +262,7 @@ export function Workspace({ api, token }: { api: string; token: string }) {
               </div>
             </fieldset>
             <div className={styles.editorActions}>
-              <p className="guide"><Icon name="shield" /> {confirmBeforeSending ? "Você poderá revisar o conteúdo antes de enviar." : "O conteúdo será enviado à Groq e à Tavily para análise."}</p>
+              <p className="guide"><Icon name="shield" /> {confirmBeforeSending ? "Você poderá revisar o conteúdo antes de enviar." : providerNotice}</p>
               <button className="button dark" disabled={!canAnalyze} ref={reviewButton} type="submit">{confirmBeforeSending ? "Revisar conteúdo" : "Enviar para análise"} <Icon name="right" /></button>
             </div>
           </form>

@@ -1,5 +1,7 @@
 # Testes da metodologia de análise
 
+Os resultados da implementação dos níveis Leve e Médio estão na [rodada dos dois esforços](groq_tavily.md#esforços-leve-e-médio).
+
 A revisão com esforço alto (`high`) ampliou o que a verificação factual consegue avaliar. Quando a busca não trouxe evidência sobre uma multiplicação, o modelo sustentou o resultado pelo cálculo e o relatório identificou essa origem. Os indícios de IA permaneceram com baixa cobertura.
 
 | Aspecto | Esforço baixo (`low`), 04/12/2026 | Esforço alto (`high`), 11/12/2026 |

@@ -9,3 +9,5 @@
 | Redimensionar para 375 × 812 | A sessão e os controles permaneceram disponíveis. O console ficou sem erros. A inspeção visual completa e o teclado ficaram pendentes nessa largura. |
 
 [Testes de login e teclado](login.md) · [Verificações posteriores na auditoria](../auditoria.md)
+
+Em 11/12/2026, no Chrome com viewport de 390 × 844, o seletor aceitou Médio pelo teclado e a prévia informou o uso do Gemini. O envio real pela API local sustentou a afirmação sobre Ottawa, exibiu 35% de indícios e apareceu no histórico. A autenticação, o plano e o histórico usaram respostas locais simuladas. [Resultado e consumo](../analise/groq_tavily.md#esforços-leve-e-médio)

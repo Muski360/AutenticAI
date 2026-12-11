@@ -5,7 +5,7 @@ Na rodada com esforço alto (`high`), a verificação factual sustentou um cálc
 | Área | Relatórios |
 | --- | --- |
 | Análise de conteúdo | [Metodologia](analise/metodologia_analise.md) · [Precisão factual](analise/precisao_factual.md) · [Indícios de IA](analise/indicio_IA.md) |
-| Casos de análise | [Extração factual](analise/extracao_factual.md) · [Groq e Tavily](analise/groq_tavily.md) · [Notícias e prints](analise/noticias_e_prints.md) |
+| Casos de análise | [Extração factual](analise/extracao_factual.md) · [Esforços Leve e Médio](analise/groq_tavily.md#esforços-leve-e-médio) · [Notícias e prints](analise/noticias_e_prints.md) |
 | Backend | [API](backend/api.md) · [Consumo e cotas](backend/consumo_api.md) · [Segurança dos prompts](backend/prompt_injection.md) |
 | Clientes | [Web](clientes/web.md) · [Android](clientes/android.md) · [Extensão Chrome](clientes/extensao.md) · [Login](clientes/login.md) |
 | Projeto | [Auditoria geral](auditoria.md) |

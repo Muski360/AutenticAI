@@ -245,17 +245,24 @@ a {
   border: 0;
 }
 
-.auth-field {
+.auth-field,
+.effort-field {
   display: grid;
   gap: .3rem;
 }
 
-#access-fields label {
+.effort-field {
+  margin-bottom: .65rem;
+}
+
+#access-fields label,
+.effort-field label {
   font-size: .82rem;
   font-weight: 700;
 }
 
-#access-fields input {
+#access-fields input,
+.effort-field select {
   width: 100%;
   min-height: 44px;
   padding: .55rem .7rem;

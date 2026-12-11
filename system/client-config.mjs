@@ -3,7 +3,7 @@ import { parseEnv } from 'node:util';
 
 function readLocalEnv(name) {
   try {
-    return parseEnv(readFileSync(new URL(`./backend/${name}`, import.meta.url), 'utf8'));
+    return parseEnv(readFileSync(new URL(`./backend/${name}`, import.meta.url), 'utf8').replace(/^\uFEFF/u, ''));
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
     return {};

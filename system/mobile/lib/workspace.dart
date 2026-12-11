@@ -349,7 +349,9 @@ class WorkspaceState extends State<Workspace> {
             liveRegion: true,
             child: Text(
               _canAnalyze
-                  ? 'Esforço demonstrativo, leve como padrão'
+                  ? (_effort == AnalysisEffort.medio
+                        ? 'Análise textual com Gemini'
+                        : 'Esforço demonstrativo, usa o Leve')
                   : _plan != null
                   ? 'Você precisa do plano pago para isso.'
                   : _planLoading
@@ -373,6 +375,9 @@ class WorkspaceState extends State<Workspace> {
     final preview = _preview;
     final pickedImage = _pickedImage;
     final report = _report;
+    final providerNotice = _effort == AnalysisEffort.medio
+        ? 'O Gemini analisa o texto e a Groq transcreve os prints. A Tavily pesquisa as fontes.'
+        : 'A Groq processa o conteúdo. A Tavily pesquisa as fontes.';
     final history = _history;
     final type = Theme.of(context).textTheme;
 
@@ -448,9 +453,9 @@ class WorkspaceState extends State<Workspace> {
                           ),
                         ),
                       const SizedBox(height: 16),
-                      const Text(
-                        'Ao confirmar, seu conteúdo será enviado à Groq e à Tavily para análise.',
-                        style: TextStyle(color: muted),
+                      Text(
+                        providerNotice,
+                        style: const TextStyle(color: muted),
                       ),
                       const SizedBox(height: 16),
                       _effortControl(enabled),
@@ -481,7 +486,7 @@ class WorkspaceState extends State<Workspace> {
                 Text(
                   widget.confirmBeforeSending
                       ? 'Digite um texto ou escolha um print para revisar.'
-                      : 'Ao enviar, seu conteúdo será analisado pela Groq e pela Tavily.',
+                      : providerNotice,
                   style: const TextStyle(color: muted),
                 ),
                 const SizedBox(height: 18),

@@ -61,7 +61,7 @@ export function PlanCards() {
         ))}
       </div>
       {session && plan === null && <p className="hero-note" role="status">Não foi possível consultar seu plano atual.</p>}
-      <p className={styles.note}>Médio, Alto e Ultra são demonstrativos. Toda análise usa o esforço Leve.</p>
+      <p className={styles.note}>Médio usa Gemini na análise textual. Alto e Ultra são demonstrativos e usam o esforço Leve.</p>
     </>
   );
 }

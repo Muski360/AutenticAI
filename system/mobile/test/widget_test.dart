@@ -472,7 +472,7 @@ void main() {
             case '/analises':
               expect(jsonDecode(request.body), {
                 'texto': 'Texto de teste.',
-                'esforco': 'ultra',
+                'esforco': 'medio',
               });
               analyses++;
               return http.Response(
@@ -527,10 +527,10 @@ void main() {
     await tap(continueButton);
     expect(upgrades, 1);
     expect(find.text('PLUS'), findsOneWidget);
-    expect(
-      find.text('Esforço demonstrativo, leve como padrão'),
-      findsOneWidget,
-    );
+    expect(find.text('Esforço demonstrativo, usa o Leve'), findsOneWidget);
+    await tap(find.byTooltip('Nível de esforço'));
+    await tap(find.text('Médio'));
+    expect(find.text('Análise textual com Gemini'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Texto de teste.');
     await tap(find.text('Revisar texto'));
     await tap(find.text('Confirmar envio'));

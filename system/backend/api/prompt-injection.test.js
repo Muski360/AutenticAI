@@ -5,6 +5,7 @@ import { readInput } from './input.js';
 
 const env = {
   GROQ_API_KEY: 'chave-groq-sintetica',
+  GEMINI_API_KEY: 'chave-gemini-sintetica',
   TAVILY_API_KEY: 'chave-tavily-sintetica',
   SUPABASE_SECRET_KEY: 'chave-supabase-sintetica',
   QUOTA_IP_SECRET: 'segredo-de-cota-sintetico',
@@ -93,12 +94,12 @@ test('mantém papéis internos fixos e serializa dados multilíngues, invisívei
       assert.deepEqual(parsed.afirmacoes, [{ texto: claim, grupo: 1 }]);
       assert.equal(parsed.evidencias[0].titulo, marker);
     } else if (stage === 'plano') {
-      assert.equal(parsed.frases.join(' '), report.texto_analisado.replace(/\s+/gu, ' '));
+      assert.equal(Object.values(parsed.frases).join(' '), report.texto_analisado.replace(/\s+/gu, ' '));
     } else {
       assert.equal(parsed.texto, report.texto_analisado);
     }
     assert.equal(headers.authorization, `Bearer ${env.GROQ_API_KEY}`);
-    assert.equal(request.reasoning_effort, 'high');
+    assert.equal(request.reasoning_effort, stage === 'plano' ? 'low' : 'high');
     assert.equal(request.include_reasoning, false);
     assert.equal(request.tools, undefined);
   }
@@ -148,7 +149,7 @@ test('repõe a transcrição legível como dados, preserva idioma e sinaliza pri
   assert.equal(ocr.request.messages[1].content[1].image_url.url, 'data:image/png;base64,iVBORw0KGgo=');
   assert.equal(ocr.request.reasoning_effort, undefined);
   assert.equal(query.request.query, claim);
-  assert.equal(JSON.parse(plan.request.messages[1].content).frases.join(' '), text.replace(/\s+/gu, ' '));
+  assert.equal(Object.values(JSON.parse(plan.request.messages[1].content).frases).join(' '), text.replace(/\s+/gu, ' '));
   assert.deepEqual(JSON.parse(fact.request.messages[1].content).afirmacoes, [{ texto: claim, grupo: 1 }]);
   assert.ok(!JSON.stringify(fact.request).includes('iVBORw0KGgo='));
 
@@ -247,6 +248,7 @@ test('contém reprodução literal de instruções e credenciais em campos gerad
   for (const echo of [
     responseText,
     () => env.GROQ_API_KEY,
+    () => env.GEMINI_API_KEY,
     () => env.TAVILY_API_KEY,
     () => env.SUPABASE_SECRET_KEY,
     () => env.QUOTA_IP_SECRET,

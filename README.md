@@ -1,12 +1,12 @@
 # AutenticAI
 
-O AutenticAI é um projeto acadêmico do SENAI que ajuda a investigar informações encontradas na internet. A Tavily pesquisa fontes. Na Groq, o modelo analisa as afirmações com base nas fontes disponíveis e pode avaliar fatos consolidados pelo próprio conhecimento ou raciocínio.
+O AutenticAI é um projeto acadêmico do SENAI que ajuda a investigar informações encontradas na internet. A Tavily pesquisa fontes. Os modelos da Groq e do Gemini analisam as afirmações com base nas fontes disponíveis e podem avaliar fatos consolidados pelo próprio conhecimento ou raciocínio.
 
 O [protótipo visual](prototype/README.md) demonstra os fluxos planejados. A [web](system/web/README.md), a [extensão Chrome](system/extension/README.md) e o [app Android](system/mobile/README.md) usam a mesma [API](system/backend/README.md). O fluxo de análise com Groq e Tavily foi validado na web local com login Google e histórico no Supabase. [Relatório de testes](docs/relatorios_testes/analise/groq_tavily.md)
 
 A [web publicada](https://autenticai-web.muski.workers.dev/) e a [API no Cloudflare](https://autenticai-api.muski.workers.dev/health) usam o Supabase do projeto. A API publicada integra Groq e Tavily e inclui a avaliação de indícios de IA.
 
-A revisão de segurança do backend foi validada localmente. O Worker separa as instruções da Groq do conteúdo externo e confere as evidências antes de montar o relatório. [Testes de prompt injection](docs/relatorios_testes/backend/prompt_injection.md)
+A revisão de segurança do backend foi validada localmente. O Worker separa as instruções dos modelos do conteúdo externo e confere as evidências antes de montar o relatório. [Testes de prompt injection](docs/relatorios_testes/backend/prompt_injection.md)
 
 ## Como será usado
 
@@ -24,11 +24,11 @@ Antes de enviar, o usuário pode revisar o conteúdo. O relatório mostra afirma
 - **Mobile:** Flutter, com integração nativa Android para a captura de tela.
 - **Extensão:** Chrome, com Manifest V3.
 - **Conta e dados:** Google ou e-mail e senha pelo Supabase Auth, com histórico no PostgreSQL.
-- **Análise e pesquisa:** Groq (`openai/gpt-oss-120b`) e Tavily Search.
+- **Análise e pesquisa:** Groq (`openai/gpt-oss-120b`), Gemini (`gemini-3.8-flash`) e Tavily Search.
 
 ## Níveis de análise
 
-O projeto usa o nível **Light (Leve)**. O backend seleciona as afirmações centrais e pesquisa até dois assuntos por análise. Web e Android oferecem os níveis **Médio, Alto e Ultra** no Plus em modo demonstrativo, usando o mesmo processamento Leve. [Planos e cotas](system/backend/README.md#planos-e-cotas)
+O **Leve** usa Groq na análise textual. O **Médio**, disponível no Plus pela web, extensão e Android, usa Gemini nas etapas textuais. A transcrição de prints usa Groq nos dois níveis, e a Tavily pesquisa até dois assuntos por análise. **Alto** e **Ultra** continuam demonstrativos na web e no Android e executam Leve. [Planos e cotas](system/backend/README.md#planos-e-cotas)
 
 ## Documentação
 

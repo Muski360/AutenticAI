@@ -28,7 +28,7 @@ flowchart TD
 
 A confirmação antes do envio vem habilitada na web e no Android. Se a pessoa desativá-la nas configurações, o envio explícito de texto ou print escolhido inicia a análise diretamente. A extensão e as capturas pelo botão flutuante do Android mostram a prévia e exigem confirmação. A interface informa o envio aos provedores. No Android, a sobreposição e a captura exigem autorizações distintas. A sessão de captura é encerrada após obter a imagem. Detalhes em [Arquitetura](ARQUITETURA.md).
 
-Na web e no Android, o usuário escolhe Leve ou um dos níveis demonstrativos do Plus. Ao escolher um nível superior no Gratuito, a interface oferece acesso aos planos. O processamento permanece Leve em todos os níveis.
+O Gratuito oferece Leve e o Plus habilita Médio na web, na extensão e no Android. A web e o Android oferecem acesso aos planos quando uma escolha exige Plus. Nesses dois clientes, Alto e Ultra são demonstrativos e executam Leve.
 
 Para simular o upgrade, o usuário autenticado abre o checkout na web ou no Android, escolhe PIX e continua. O QR Code é ilustrativo e não há cobrança. A extensão abre o checkout web em outra aba, onde é necessário entrar com a mesma conta. A ativação depende do modo demonstrativo no Worker.
 

@@ -1,4 +1,39 @@
-# Testes com Groq e Tavily
+# Testes com Groq, Gemini e Tavily
+
+## Esforços Leve e Médio
+
+A validação de 11/12/2026 usou o Worker local com provedores reais e sessão, plano e histórico simulados. As verificações com mocks cobriram `400` de geração, `413` de orçamento, `429` sem repetição automática e estorno antes de salvar. [Testes da API](../backend/api.md)
+
+### Leve com GPT-OSS-120B
+
+| Controle | Resultado |
+| --- | --- |
+| Ottawa e Sydney | Ottawa ficou sustentada com fonte. A alegação sobre Sydney ficou contradita por conhecimento do modelo. |
+| Produto `43.856 × 96.353 = 4.225.657.168` | O modelo errou o veredito no lote e no reteste isolado, ambos por conhecimento do modelo. O produto foi confirmado com `BigInt`. |
+| Print “A Lua orbita a Terra.” | Transcrição literal e afirmação sustentada com fonte. |
+| Texto de 15.986 caracteres | A extração inicial apontou a frase 301 em um texto de 157 frases. Após numerar a entrada, a seleção encontrou o fato na frase 157 e o relatório o sustentou. A etapa de indícios retornou `429`, com prazo de 26 segundos. |
+| Indícios isolados do texto longo | Com a janela de tokens renovada e a seleção simulada, a etapa usou `high`, aplicou os trechos do texto e retornou índice de 85%. |
+
+O reteste do texto longo usou 4.480 tokens na extração e 3.945 na etapa factual nas métricas do provedor. A Tavily respondeu a uma busca e a API salvou o resultado factual em 7,24 s. O ensaio isolado de indícios usou 6.712 tokens. Esses resultados mostram a diferença entre o consumo de uma etapa e a disponibilidade da cota compartilhada ao rodar o fluxo inteiro. [Limites da Groq](https://console.groq.com/docs/rate-limits)
+
+### Médio com Gemini 3.8 Flash
+
+As chamadas usaram o modelo `gemini-3.8-flash` em `generateContent`. Na web, o primeiro envio expirou na extração e nos indícios. Um diagnóstico HTTP/2 recebeu `200` em 42,4 s. Com o prazo ampliado, o reteste na web recebeu `201`, sustentou Ottawa com fontes e exibiu 35% de indícios. Extração, indícios e checagem factual levaram 38,37 s, 53,79 s e 71,54 s. O provedor registrou 2.653 tokens de entrada, 291 de resposta e 3.803 de raciocínio nessas três chamadas. [Modelo oficial](https://aistudio.google.com/docs/models/gemini-3.8-flash)
+
+A extensão enviou Médio e concluiu a extração real em 70,07 s. A checagem factual expirou no prazo de 75 s e a prévia ficou disponível para retentar. Com resposta simulada, o popup exibiu a afirmação contradita. O prazo por etapa do Gemini passou a 105 s, mantendo esforço alto nos indícios e na verificação factual.
+
+No teste com o cliente Dart do Android, a Groq transcreveu o print, o Gemini selecionou a afirmação e a Tavily retornou fontes. A checagem factual recebeu HTTP `200` em 83,19 s, mas o Gemini encerrou com `MAX_TOKENS`, após 5.898 tokens de raciocínio e 231 de resposta. O Worker recusou a saída incompleta com `502`. O teto das etapas em `high` passou de 6.144 a 8.192 tokens e foi verificado com mocks. O reteste real desse ajuste ficou pendente pelo limite da rodada.
+
+| Origem | Chamadas reais ao Gemini | Resultado |
+| --- | ---: | --- |
+| Web, incluindo reteste | 5 | 3 respostas completas e 2 prazos expirados |
+| Diagnóstico HTTP/2 | 1 | 1 resposta completa |
+| Extensão Chrome | 2 | 1 resposta completa e 1 prazo expirado |
+| Cliente Dart do Android | 2 | 1 resposta completa e 1 resposta truncada |
+
+**Consumo exato: 10 de 10 tentativas**, com 6 respostas completas, 3 prazos expirados e 1 truncamento. As outras 10 chamadas da cota diária ficaram reservadas para testes manuais.
+
+## Integração inicial com Groq e Tavily
 
 A rodada de 11/12/2026 registra os resultados da revisão com esforço alto, o consumo e as falhas dos provedores. Os testes abaixo são da integração inicial. [Rodada com esforço alto](metodologia_analise.md#rodada-com-esforço-alto)
 

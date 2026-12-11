@@ -58,6 +58,7 @@ async function run(status, action) {
   $("error").textContent = "";
   const buttons = document.querySelectorAll("button:enabled");
   $("access-fields").disabled = true;
+  $("effort").disabled = true;
   buttons.forEach(button => { button.disabled = true; });
   try {
     await action();
@@ -69,6 +70,7 @@ async function run(status, action) {
     busy = false;
     $("status").textContent = "";
     $("access-fields").disabled = false;
+    $("effort").disabled = false;
     buttons.forEach(button => { button.disabled = false; });
   }
 }
@@ -82,10 +84,17 @@ async function request(path, options = {}) {
   return requestAnalysis(API_URL, token, path, options);
 }
 
+function showProviderNotice() {
+  const provider = $("effort").value === "medio" ? "Gemini" : "Groq";
+  $("provider-notice").textContent = `Seu texto vai para análise no ${provider}. A Tavily pesquisa as fontes.`;
+}
+
 function clearPreview() {
   pendingText = "";
   $("text").textContent = "";
   $("preview").hidden = true;
+  $("effort").value = "leve";
+  $("medium-effort").disabled = true;
 }
 
 async function readTab() {
@@ -106,6 +115,12 @@ async function readTab() {
   if (!text) throw new Error("A aba não contém texto legível.");
   if (text.length > maxText) throw new Error("O texto da aba ultrapassa 20.000 caracteres.");
   pendingText = text;
+  const plan = await request("/conta/plano").catch(error => {
+    if (!pendingText) throw error;
+    return null;
+  });
+  $("medium-effort").disabled = !Array.isArray(plan?.esforcos) || !plan.esforcos.includes("medio");
+  showProviderNotice();
   $("text").textContent = text;
   $("preview").hidden = false;
   $("preview").querySelector("h2").focus();
@@ -277,6 +292,7 @@ $("access-form").onsubmit = async event => {
 };
 $("logout").onclick = () => run("Encerrando sessão…", async () => { await auth("logout"); showSession(false); });
 $("read").onclick = () => run("Lendo a aba…", readTab);
+$("effort").onchange = showProviderNotice;
 $("cancel").onclick = () => { clearPreview(); $("read").focus(); };
 $("submit").onclick = () => {
   if (!pendingText) return;
@@ -284,7 +300,7 @@ $("submit").onclick = () => {
     const report = await request("/analises", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ texto: pendingText }),
+      body: JSON.stringify({ texto: pendingText, esforco: $("effort").value }),
     });
     clearPreview();
     $("records").replaceChildren();

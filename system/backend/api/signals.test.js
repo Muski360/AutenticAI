@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { analyze } from './analysis.js';
 
+const env = { GROQ_API_KEY: 'groq-ficticia' };
 const sample = [
   'A equipe conferiu as medidas do terreno antes da chuva.',
   'Quando a água cobriu as estacas da entrada, Sofia amarrou uma fita no portão para marcar o lugar.',
@@ -18,7 +19,7 @@ function mockSignals(t, readSignals) {
     assert.equal(new URL(url).hostname, 'api.groq.com');
     const request = JSON.parse(body);
     const { name } = request.response_format.json_schema;
-    assert.equal(request.reasoning_effort, 'high');
+    assert.equal(request.reasoning_effort, name === 'analise_ia' ? 'high' : 'low');
     if (name === 'analise_ia') assert.deepEqual(JSON.parse(request.messages[1].content), { texto: sample });
     const result = name === 'analise_ia' ? readSignals() : { afirmacoes: [] };
     return Response.json({ choices: [{
@@ -34,7 +35,7 @@ test('aceita o intervalo completo e uma evidência literal sem comparação obri
   mockSignals(t, () => ({ pontuacao: score, evidencias: [proof] }));
   for (score of [0, 50, 100]) {
     proof = { ...evidence, sinal: score > 50 ? 'ia' : 'humano' };
-    const { analise_ia } = await analyze({}, { text: sample });
+    const { analise_ia } = await analyze(env, { text: sample });
     assert.equal(analise_ia.status, 'avaliada');
     assert.equal(analise_ia.pontuacao, score);
     assert.match(analise_ia.conclusao, /autoria permanece indeterminada/i);
@@ -45,7 +46,7 @@ test('aceita o intervalo completo e uma evidência literal sem comparação obri
 test('permite que o mesmo trecho exemplifique critérios diferentes', async t => {
   const another = { ...evidence, criterio: 'vocabulario' };
   mockSignals(t, () => ({ pontuacao: 20, evidencias: [evidence, another] }));
-  const { analise_ia } = await analyze({}, { text: sample });
+  const { analise_ia } = await analyze(env, { text: sample });
   assert.deepEqual(analise_ia.evidencias, [evidence, another]);
   assert.equal(analise_ia.pontuacao, 20);
 });
@@ -53,10 +54,10 @@ test('permite que o mesmo trecho exemplifique critérios diferentes', async t =>
 test('distingue amostra curta ou inconclusiva de índice sem evidência validável', async t => {
   let output = { pontuacao: null, evidencias: [] };
   const fetch = mockSignals(t, () => output);
-  const short = (await analyze({}, { text: 'Que lugar bonito!' })).analise_ia;
+  const short = (await analyze(env, { text: 'Que lugar bonito!' })).analise_ia;
   assert.equal(short.status, 'inconclusiva');
   assert.equal(fetch.mock.callCount(), 1);
-  assert.equal((await analyze({}, { text: sample })).analise_ia.status, 'inconclusiva');
+  assert.equal((await analyze(env, { text: sample })).analise_ia.status, 'inconclusiva');
 
   for (output of [
     { pontuacao: 101, evidencias: [evidence] },
@@ -65,7 +66,7 @@ test('distingue amostra curta ou inconclusiva de índice sem evidência validáv
     { pontuacao: 78, evidencias: [{ ...evidence, trecho: 'passagem ausente' }] },
     { pontuacao: 78, evidencias: [{ ...evidence, explicacao: 'O contraste usa “o pessoal da manhã”.' }] },
   ]) {
-    const { analise_ia } = await analyze({}, { text: sample });
+    const { analise_ia } = await analyze(env, { text: sample });
     assert.equal(analise_ia.status, 'indisponivel');
     assert.equal(analise_ia.pontuacao, null);
     assert.deepEqual(analise_ia.evidencias, []);

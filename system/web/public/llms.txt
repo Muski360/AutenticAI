@@ -2,12 +2,12 @@
 
 > Projeto acadêmico do SENAI para investigar informações encontradas na internet. O relatório distingue conclusões com fundamentação externa de avaliações por conhecimento do modelo e apresenta separadamente os indícios de conteúdo gerado por IA.
 
-O AutenticAI recebe texto ou print pela web (Next.js), texto da aba ativa pela extensão Chrome (Manifest V3) ou texto, print e captura de tela autorizada pelo app Android (Flutter). A API em Cloudflare Workers usa Tavily Search para buscar fontes e modelos na Groq (`openai/gpt-oss-120b` na análise e `qwen/qwen3.8-27b` na transcrição de prints), com autenticação via Google ou e-mail e senha no Supabase Auth e histórico privado no PostgreSQL.
+O AutenticAI recebe texto ou print pela web (Next.js), texto da aba ativa pela extensão Chrome (Manifest V3) ou texto, print e captura de tela autorizada pelo app Android (Flutter). A API em Cloudflare Workers usa Tavily Search para buscar fontes e Groq (`qwen/qwen3.8-27b`) para transcrever prints. O acesso usa Google ou e-mail e senha no Supabase Auth e o histórico fica no PostgreSQL.
 
 - O modelo pode avaliar fatos consolidados ou deduções sem confirmação externa. Alegações recentes, controversas, específicas, médicas, jurídicas ou sujeitas a mudanças exigem fontes adequadas. Quando faltam elementos confiáveis para uma conclusão, o resultado fica inconclusivo.
 - O índice de indícios de IA vai de 0 a 100 e exige ao menos 25 palavras e um trecho conferido no original. A pontuação estima indícios linguísticos, sem determinar autoria ou veracidade. Uma falha técnica deixa a avaliação indisponível.
 - O print original enviado não é armazenado permanentemente; o histórico guarda o texto analisado, as afirmações, os indícios e as fontes.
-- Toda análise executa o pipeline Light (Leve); os esforços Médio, Alto e Ultra no plano Plus e o checkout PIX são demonstrativos, sem cobrança real.
+- Leve usa Groq (`openai/gpt-oss-120b`) e Médio usa Gemini (`gemini-3.8-flash`) na análise textual. Médio exige Plus. Alto e Ultra executam Leve como demonstração. O checkout PIX é ilustrativo.
 
 ## Páginas públicas
 

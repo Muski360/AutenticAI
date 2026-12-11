@@ -81,9 +81,6 @@ export default {
       return fail('A API ainda precisa das credenciais do Supabase.', 503);
     }
     const postingAnalysis = pathname === '/analises' && request.method === 'POST';
-    if (postingAnalysis && (!env.GROQ_API_KEY?.trim() || !env.TAVILY_API_KEY?.trim())) {
-      return fail('Configure as chaves da Groq e da Tavily no backend para fazer análises.', 503);
-    }
 
     const demo = env.DEMO_CHECKOUT_ENABLED === 'true';
     const planResponse = (plano, ativadoEm) => json({
@@ -152,6 +149,15 @@ export default {
       if (postingAnalysis) {
         const { effort = 'leve', ...input } = await readInput(request);
         if (!EFFORTS.includes(effort)) return fail('Nível de esforço inválido.', 400);
+        if (effort === 'medio' && !env.GEMINI_API_KEY?.trim()) {
+          return fail('O esforço Médio precisa da chave do Gemini no backend.', 503);
+        }
+        if ((effort !== 'medio' || input.image) && !env.GROQ_API_KEY?.trim()) {
+          return fail('O esforço escolhido precisa da chave da Groq no backend.', 503);
+        }
+        if (!env.TAVILY_API_KEY?.trim()) {
+          return fail('A análise precisa da chave da Tavily no backend.', 503);
+        }
         const globalLimit = env.ANALYSIS_DAILY_LIMIT?.trim() || DEFAULT_GLOBAL_LIMIT;
         const secret = env.QUOTA_IP_SECRET;
         if (!secret?.trim() || !/^\d+$/.test(globalLimit) || Number(globalLimit) > 2_147_483_647) {
@@ -179,7 +185,7 @@ export default {
             return fail(RETRY_MESSAGES[resultado], 429, retry);
           }
           if (resultado !== 'ok') throw new ProviderError('Não foi possível validar a cota diária.');
-          const report = await analyze(env, input);
+          const report = await analyze(env, input, effort);
           const saved = await postRpc('salvar_analise', { relatorio: report, p_reserva });
           const id = saved.ok ? await saved.json() : null;
           if (typeof id !== 'string' || !UUID.test(id)) throw new ProviderError('Não foi possível salvar a análise.');

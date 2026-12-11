@@ -4,11 +4,11 @@
 
 O AutenticAI é um projeto acadêmico de análise de informações. A API e a migração do banco estão em `system/backend/`. O projeto remoto do Supabase já tem o esquema inicial do histórico. Os clientes usam Supabase Auth para Google com PKCE ou e-mail e senha. Eles enviam ao Worker apenas o token de acesso da sessão. A extensão usa `activeTab` para ler o texto após solicitação. O Android usa `MediaProjection` para a captura iniciada pelo botão flutuante.
 
-Em desenvolvimento, o Worker e os três clientes usam `system/backend/.env`. As variáveis de `system/backend/.env.local` têm prioridade quando esse arquivo existe. Os clientes recebem apenas os endereços e a chave publicável do Supabase. As chaves da Groq e da Tavily, a chave de servidor do Supabase e o segredo usado para pseudonimizar IPs ficam no Worker. [Guia do backend](../system/backend/README.md)
+Em desenvolvimento, o Worker e os três clientes usam `system/backend/.env`. As variáveis de `system/backend/.env.local` têm prioridade quando esse arquivo existe. Os clientes recebem apenas os endereços e a chave publicável do Supabase. As chaves da Groq, do Gemini e da Tavily, a chave de servidor do Supabase e o segredo usado para pseudonimizar IPs ficam no Worker. [Guia do backend](../system/backend/README.md)
 
 | Caminho | Responsabilidade |
 |---|---|
-| `system/backend/api/` | Rotas e autenticação em `worker.js`, leitura de entradas em `input.js` e integração com Groq e Tavily em `analysis.js`. |
+| `system/backend/api/` | Rotas e autenticação em `worker.js`, leitura de entradas em `input.js` e análise com Groq, Gemini e Tavily em `analysis.js`. |
 | `system/analysis-client.mjs` | Requisições autenticadas e tratamento de erros na web e na extensão. |
 | `system/password-auth.mjs` | Login, cadastro e verificação de código no Supabase para web e extensão. |
 | `system/web/app/components/` | Componentes de marca e do espaço de análise. |
@@ -21,7 +21,8 @@ flowchart LR
     W[Web: Next.js] --> API[API: Cloudflare Worker]
     C[Extensão Chrome] --> API
     A[Android: Flutter] --> API
-    API --> G[Groq: transcrição e análise]
+    API --> G[Groq: transcrição e análise Leve]
+    API --> M[Gemini: análise Média]
     API --> T[Tavily: pesquisa de fontes]
     API --> DB[(PostgreSQL no Supabase)]
     W --> AUTH[Supabase Auth: Google ou e-mail e senha]
@@ -30,7 +31,7 @@ flowchart LR
     API --> AUTH
 ```
 
-A web Next.js é exportada como arquivos estáticos e servida por um Worker. O Worker da API valida a sessão, chama Groq e Tavily e grava o relatório no Supabase. As duas chaves de API ficam no Worker. [Publicação da web](../system/web/README.md#publicação-no-cloudflare) · [Publicação da API](../system/backend/README.md#publicação-no-cloudflare)
+A web Next.js é exportada como arquivos estáticos e servida por um Worker. O Worker da API valida a sessão, chama os provedores de análise e grava o relatório no Supabase. [Publicação da web](../system/web/README.md#publicação-no-cloudflare) · [Publicação da API](../system/backend/README.md#publicação-no-cloudflare)
 
 Na exportação estática da web, `system/web/app/robots.ts` e `system/web/app/sitemap.ts` geram `robots.txt` e `sitemap.xml`, enquanto `system/web/public/llms.txt` publica `llms.txt` na raiz do site. O `sitemap.xml` lista apenas as páginas públicas (`/` e `/planos`), o `robots.txt` bloqueia o rastreamento das rotas autenticadas e de entrada (`/analise`, `/historico`, `/planos/checkout` e `/planos/entrar`), e o `llms.txt` resume o funcionamento, as limitações e os endereços públicos do projeto.
 
@@ -42,19 +43,19 @@ O cadastro por e-mail envia um código de confirmação pelo Supabase. A pessoa 
 
 1. O usuário entra com Google ou e-mail e senha e seleciona o conteúdo na web, na extensão ou no Android.
 2. Web e Android aceitam texto digitado ou print escolhido. Por padrão, mostram uma prévia e pedem confirmação. A preferência da conta permite envio direto desses conteúdos. O Android também aceita captura autorizada pelo botão flutuante e sempre pede confirmação dessa imagem. A extensão extrai o texto da página ativa e pede confirmação.
-3. O Worker valida a sessão, a entrada e o plano antes de reservar a verificação. Para um print, a Groq transcreve a imagem em JSON com `qwen/qwen3.8-27b`. Um modelo seleciona até cinco afirmações pelas posições das frases e as agrupa em até dois assuntos. Se o trecho copiado divergir, o Worker tenta recuperar a frase apontada. Uma seleção sem nenhum trecho válido retorna `502`. A consulta usa uma passagem literal da afirmação principal, de preferência sem o valor em disputa. A busca básica usa até cinco fontes e dá preferência a domínios distintos quando há duas consultas.
-4. Na etapa factual, a Groq recebe as afirmações e os trechos disponíveis, com título, domínio e data quando houver. O Worker confere as citações e recupera o contexto entre partes descontínuas. A Groq pode avaliar fatos consolidados e deduções pelo próprio conhecimento quando a busca termina sem evidência externa decisiva. Falhas só nos indícios permitem entregar a checagem factual com o índice indisponível.
+3. O Worker valida a sessão, a entrada e o plano para reservar a verificação. Para um print, a Groq transcreve a imagem em JSON com `qwen/qwen3.8-27b`. Um modelo seleciona até cinco afirmações nas frases numeradas e as agrupa em até dois assuntos. Se o trecho copiado divergir, o Worker tenta recuperar a frase apontada. Uma seleção sem nenhum trecho válido retorna `502`. A consulta usa uma passagem literal da afirmação principal, de preferência sem o valor em disputa. A busca básica usa até cinco fontes e dá preferência a domínios distintos quando há duas consultas.
+4. Na etapa factual, o modelo recebe as afirmações e os trechos disponíveis, com título, domínio e data quando houver. O Worker confere as citações e recupera o contexto entre partes descontínuas. O modelo pode avaliar fatos consolidados e deduções pelo próprio conhecimento quando a busca termina sem evidência externa decisiva. Falhas só nos indícios permitem entregar a checagem factual com o índice indisponível.
 5. O histórico salva o texto enviado ou extraído da imagem, o resultado e as fontes, vinculados ao usuário. O print original não é armazenado permanentemente. Cada usuário pode consultar e excluir seus próprios registros.
 
 A busca prioriza os assuntos selecionados, e o conteúdo pode ter outras afirmações sem cobertura. Uma fonte primária pertinente ou uma fonte secundária forte e direta pode sustentar uma conclusão. Para cobertura secundária comum, o Worker busca dois domínios e trechos distintos, com alcance limitado para identificar republicações e controle editorial comum. Evidência suficiente nos dois sentidos produz classificação mista. Oposição credível sem resolução mantém a afirmação inconclusiva. Falha da Tavily retorna erro no fluxo de análise. [Testes de precisão factual](relatorios_testes/analise/precisao_factual.md)
 
-As etapas textuais usam `openai/gpt-oss-120b` com `reasoning_effort: "high"` na configuração padrão. A seleção de afirmações tem teto de 4.096 tokens e 25 segundos, a etapa de indícios tem 6.144 tokens e 40 segundos e a verificação factual tem 6.144 tokens e 45 segundos. Os tetos de tokens incluem o raciocínio e a resposta. As duas buscas da Tavily podem rodar em paralelo, com até 20 segundos cada. A transcrição do print tem 35 segundos. O caminho dos provedores de um print pode chegar a 125 segundos. Os clientes aguardam até 175 segundos em `POST /analises` para incluir as operações do Supabase, como reserva, salvamento e estorno. A consulta e a exclusão do histórico têm prazo de 25 segundos.
+Leve usa `openai/gpt-oss-120b` em sequência e Médio usa `gemini-3.8-flash`, com os indícios em paralelo. A seleção usa esforço `low` e até 2.048 tokens de saída. Checagem factual e indícios usam `high`, com teto por etapa de 6.144 tokens na Groq e 8.192 no Gemini. Na Groq, os prazos são de 25 segundos para seleção, 45 para verificação factual e 40 para indícios. Cada etapa do Gemini tem até 105 segundos. A transcrição tem até 35 segundos, e até duas buscas distintas rodam em paralelo com prazo de 20 segundos cada. Os clientes aguardam até 310 segundos no envio, incluindo reserva, salvamento ou estorno. Consultar e excluir histórico têm prazo de 25 segundos.
 
 Os modelos do histórico, dos planos e do consumo estão no [diagrama entidade-relacionamento](DER.md).
 
 ### Limite de confiança das análises
 
-Cada chamada à Groq recebe uma instrução fixa do Worker e uma mensagem de dados com o texto estruturado ou a imagem anexada. As chaves da Groq e da Tavily seguem no cabeçalho de autenticação de cada provedor. O token da sessão, os dados da conta e o histórico ficam no fluxo com o Supabase. As chamadas têm destinos fixos e funcionam sem ferramentas que permitam ao modelo buscar dados ou executar ações.
+Cada chamada de modelo recebe uma instrução fixa do Worker e uma mensagem de dados com o texto estruturado ou a imagem anexada. As chaves dos provedores seguem no cabeçalho de autenticação de cada serviço. O token da sessão, os dados da conta e o histórico ficam no fluxo com o Supabase. As chamadas têm destinos fixos e funcionam sem ferramentas que permitam ao modelo buscar dados ou executar ações.
 
 O Worker valida a saída JSON de cada etapa. O texto transcrito e as fontes da Tavily continuam sendo dados externos. O planejador aponta passagens para pesquisa, e apenas trechos conferidos no conteúdo podem virar consultas. A interpretação das relações e dos indícios continua sujeita a erros do modelo e à influência de conteúdo enganoso. [OWASP LLM01](https://genai.owasp.org/llm2026/llm012026-prompt-injection/) · [Relatório de segurança](relatorios_testes/backend/prompt_injection.md)
 
@@ -73,9 +74,9 @@ A captura não fica ativa continuamente. Detalhes e requisitos variam com a vers
 
 A verificação factual identifica a base da conclusão em cada afirmação. “Fundamentada em fontes” indica evidência externa conferida. “Conhecimento do modelo · sem confirmação externa” indica uma avaliação de fato consolidado ou uma dedução. Alegações recentes, controversas, específicas, médicas, jurídicas ou sujeitas a mudanças exigem fontes adequadas. Quando as fontes confiáveis e o conhecimento do modelo divergem, a conclusão segue a evidência externa. Se os elementos disponíveis não bastarem, a afirmação fica inconclusiva. [Contrato da verificação factual](../system/backend/README.md#verificação-factual)
 
-Em uma etapa separada, a Groq avalia o conjunto da escrita a partir de 25 palavras. Considera estrutura, previsibilidade, repetição, vocabulário, naturalidade, coerência e desenvolvimento das ideias. Para aceitar um índice inteiro de 0 a 100, o Worker exige pelo menos um trecho e confere os trechos citados no original. A pontuação é uma estimativa heurística de indícios, sem determinação de autoria. Amostras sem elementos suficientes ficam inconclusivas e falhas técnicas deixam a avaliação indisponível, ambas sem pontuação. A web e o Android mostram trechos e explicações. A extensão apresenta o resumo textual. [Contrato dos indícios de IA](../system/backend/README.md#indícios-de-geração-por-ia)
+Em uma etapa separada, o modelo avalia o conjunto da escrita a partir de 25 palavras. Considera estrutura, previsibilidade, repetição, vocabulário, naturalidade, coerência e desenvolvimento das ideias. Para aceitar um índice inteiro de 0 a 100, o Worker exige pelo menos um trecho e confere os trechos citados no original. A pontuação é uma estimativa heurística de indícios, sem determinação de autoria. Amostras sem elementos suficientes ficam inconclusivas e falhas técnicas deixam a avaliação indisponível, ambas sem pontuação. A web e o Android mostram trechos e explicações. A extensão apresenta o resumo textual. [Contrato dos indícios de IA](../system/backend/README.md#indícios-de-geração-por-ia)
 
-Web e Android oferecem esforço Leve no Gratuito e seletores demonstrativos Médio, Alto e Ultra no Plus. Todos usam o pipeline Light com a mesma busca e os mesmos modelos. Uma implementação de maior profundidade para os níveis superiores é uma proposta futura.
+Web, extensão e Android oferecem Leve no Gratuito e Médio no Plus. Alto e Ultra são demonstrativos na web e no Android e executam Leve.
 
 Antes dos provedores, o Supabase admite a análise em uma transação que considera plano, frequência, concorrência, duplicatas e capacidade diária do serviço. O Gratuito inclui três verificações diárias por conta e compartilha um teto de 30 por IP confiável do Cloudflare, pseudonimizado com HMAC. O Plus segue sem cota comercial por conta. Um salvamento bem-sucedido confirma o consumo da conta e da rede. Em caso de falha, a retenção é liberada ou expira, e a tentativa continua contando para o teto global. [Planos e cotas](../system/backend/README.md#planos-e-cotas)
 
@@ -92,6 +93,6 @@ A utilização soma o consumo confirmado por conta hoje, no mês e no total, ind
 ## Referências técnicas
 
 - [Captura de tela no Android](https://developer.android.com/media/grow/media-projection)
-- [Groq GPT-OSS 120B](https://console.groq.com/docs/model/openai/gpt-oss-120b) e [Tavily Search](https://docs.tavily.com/documentation/api-reference/endpoint/search)
+- [Groq GPT-OSS 120B](https://console.groq.com/docs/model/openai/gpt-oss-120b), [Gemini 3.8 Flash](https://aistudio.google.com/docs/models/gemini-3.8-flash) e [Tavily Search](https://docs.tavily.com/documentation/api-reference/endpoint/search)
 - [Exportação estática do Next.js](https://nextjs.org/docs/app/guides/static-exports) e [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/)
 - [Login Google no Supabase](https://supabase.com/docs/guides/auth/social-login/auth-google)

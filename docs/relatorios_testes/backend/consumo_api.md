@@ -23,3 +23,9 @@ Passaram os três testes do Worker, os testes SQL e o empacotamento em simulaç�
 ## Esforço alto na Groq
 
 O teto de quatro chamadas da Groq e duas buscas da Tavily por análise se manteve. Na conta usada no teste real, as etapas de textos longos atingiram 8.000 tokens por minuto e a Groq respondeu `429`. O Worker informa o prazo disponível e deixa a nova tentativa com o usuário. [Medições com os provedores](../analise/metodologia_analise.md)
+
+## Consumo nos níveis Leve e Médio
+
+O Leve usa até quatro chamadas normais à Groq com print. O Médio usa até três chamadas ao Gemini, mais a transcrição na Groq quando houver print. O Worker permite uma correção por análise na Groq para `400` de geração ou `413` textual. Duas consultas idênticas consomem uma busca na Tavily.
+
+No reteste real do texto longo, a Groq concluiu a seleção e a checagem factual. Os indícios atingiram a cota e receberam `429` com `Retry-After: 26`. O Worker salvou o resultado factual com os indícios indisponíveis. A sessão e o salvamento estavam simulados nessa rodada. [Resultados e consumo real](../analise/groq_tavily.md#esforços-leve-e-médio)

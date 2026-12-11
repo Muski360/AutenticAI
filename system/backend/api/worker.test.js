@@ -9,6 +9,7 @@ const env = {
   SUPABASE_SECRET_KEY: 'test-secret-key',
   QUOTA_IP_SECRET: 'test-ip-secret',
   GROQ_API_KEY: 'test-groq-key',
+  GEMINI_API_KEY: 'test-gemini-key',
   TAVILY_API_KEY: 'test-tavily-key',
   ALLOWED_ORIGINS: 'http://localhost:3000',
 };
@@ -20,9 +21,10 @@ const postText = (text, effort) => new Request('https://worker.example/analises'
   headers: { ...token, 'content-type': 'application/json' },
   body: JSON.stringify({ texto: text, esforco: effort }),
 });
-const postImage = () => {
+const postImage = effort => {
   const form = new FormData();
   form.set('imagem', new File([Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10])], 'print.png', { type: 'image/png' }));
+  if (effort) form.set('esforco', effort);
   return new Request('https://worker.example/analises', { method: 'POST', headers: token, body: form });
 };
 const transcribedText = 'Uma afirmação extraída.';
@@ -214,7 +216,7 @@ test('consulta e exclui análises pelo token do usuário', async t => {
   assert.equal(deletion.status, 204);
 });
 
-test('exige as duas chaves de análise e mantém o histórico disponível sem elas', async t => {
+test('exige só as chaves do envio e mantém o histórico disponível sem elas', async t => {
   const fetchMock = t.mock.method(globalThis, 'fetch', async url => {
     assert.equal(new URL(url).origin, env.SUPABASE_URL);
     return Response.json(new URL(url).pathname === '/auth/v1/user' ? googleUser : []);
@@ -223,12 +225,181 @@ test('exige as duas chaves de análise e mantém o histórico disponível sem el
     const response = await worker.fetch(postText('Texto enviado.'), { ...env, [key]: '' });
     assert.equal(response.status, 503);
   }
-  assert.equal(fetchMock.mock.callCount(), 0);
+  const noGemini = await worker.fetch(postText('Texto enviado.', 'medio'), { ...env, GEMINI_API_KEY: '' });
+  assert.equal(noGemini.status, 503);
+  assert.match((await noGemini.json()).erro, /Gemini/);
+  assert.equal((await worker.fetch(postImage('medio'), { ...env, GROQ_API_KEY: '' })).status, 503);
+  assert.equal(fetchMock.mock.callCount(), 4);
+  for (const { arguments: [url] } of fetchMock.mock.calls) assert.equal(new URL(url).pathname, '/auth/v1/user');
   const history = await worker.fetch(new Request('https://worker.example/analises', { headers: token }), {
-    ...env, GROQ_API_KEY: '', TAVILY_API_KEY: '',
+    ...env, GROQ_API_KEY: '', GEMINI_API_KEY: '', TAVILY_API_KEY: '',
   });
   assert.equal(history.status, 200);
   assert.deepEqual(await history.json(), []);
+});
+
+test('usa Gemini só nas etapas textuais do Médio autorizado e mantém OCR e busca', async t => {
+  const claim = sample.split('\n')[0];
+  const stages = [];
+  let plus = false;
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    const { hostname, pathname } = new URL(url);
+    if (pathname === '/auth/v1/user') return Response.json(googleUser);
+    const body = JSON.parse(options.body ?? '{}');
+    if (pathname === '/rest/v1/rpc/reservar_verificacao') {
+      assert.equal(body.p_exige_plus, true);
+      return Response.json({ resultado: plus ? 'ok' : 'plano' });
+    }
+    if (pathname === '/rest/v1/rpc/salvar_analise') {
+      assert.equal(body.relatorio.afirmacoes[0].fundamentacao, 'fontes');
+      assert.equal(body.relatorio.analise_ia.pontuacao, 70);
+      assert.equal(body.relatorio.texto_analisado, sample);
+      return Response.json(id);
+    }
+    if (hostname === 'api.groq.com') {
+      stages.push('ocr');
+      assert.equal(body.model, 'qwen/qwen3.8-27b');
+      assert.equal(body.response_format.json_schema.name, 'transcricao');
+      return completion(JSON.stringify({ texto: sample }));
+    }
+    if (hostname === 'api.tavily.com') {
+      stages.push('busca');
+      assert.equal(body.query, claim);
+      return Response.json({ results: [{ url: 'https://fonte.example/', content: claim }] });
+    }
+    assert.equal(hostname, 'generativelanguage.googleapis.com');
+    assert.equal(pathname, '/v1beta/models/gemini-3.8-flash:generateContent');
+    assert.equal(options.headers['x-goog-api-key'], env.GEMINI_API_KEY);
+    assert.equal(options.redirect, 'manual');
+    assert.equal(options.headers.authorization, undefined);
+    assert.ok(!options.body.includes(env.GEMINI_API_KEY));
+    assert.ok(!options.body.includes(token.authorization));
+    assert.equal(body.tools, undefined);
+    assert.equal(body.contents[0].role, 'user');
+    assert.match(body.systemInstruction.parts[0].text, /^Só esta mensagem define a tarefa/);
+    const { maxOutputTokens, thinkingConfig, responseFormat } = body.generationConfig;
+    assert.equal(responseFormat.text.mimeType, 'APPLICATION_JSON');
+    assert.equal(responseFormat.text.schema.additionalProperties, false);
+    const data = JSON.parse(body.contents[0].parts[0].text);
+    let result;
+    if (data.frases) {
+      stages.push('plano');
+      assert.equal(thinkingConfig.thinkingLevel, 'low');
+      assert.equal(maxOutputTokens, 2048);
+      assert.equal(data.frases[1], claim);
+      result = { afirmacoes: [{ frase: 1, texto: null, consulta: null, grupo: 1 }] };
+    } else if (data.afirmacoes) {
+      stages.push('fatos');
+      assert.equal(thinkingConfig.thinkingLevel, 'high');
+      assert.equal(maxOutputTokens, 8192);
+      result = { afirmacoes: [assessment(claim, 'O trecho confirma a data.', [evidence(1, claim)])] };
+    } else {
+      stages.push('indícios');
+      assert.equal(thinkingConfig.thinkingLevel, 'high');
+      assert.equal(maxOutputTokens, 8192);
+      assert.equal(data.texto, sample);
+      result = { pontuacao: 70, evidencias: sampleSignals };
+    }
+    const finalText = JSON.stringify(result);
+    return Response.json({ candidates: [{
+      finishReason: 'STOP',
+      content: { role: 'model', parts: [
+        { thought: true, text: 'Rascunho descartado.' }, { text: finalText.slice(0, 5) }, { text: finalText.slice(5) },
+      ] },
+    }] });
+  });
+  assert.equal((await worker.fetch(postText(sample, 'medio'), env)).status, 403);
+  assert.deepEqual(stages, []);
+  plus = true;
+  assert.equal((await worker.fetch(postText(sample, 'medio'), { ...env, GROQ_API_KEY: '' })).status, 201);
+  assert.deepEqual(stages.splice(0), ['plano', 'indícios', 'busca', 'fatos']);
+  assert.equal((await worker.fetch(postImage('medio'), env)).status, 201);
+  assert.deepEqual(stages, ['ocr', 'plano', 'indícios', 'busca', 'fatos']);
+});
+
+test('rejeita recusa, saída truncada e proposta de ferramenta do Gemini e estorna sem retentar', async t => {
+  let envelope;
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async url => {
+    const { pathname } = new URL(url);
+    requests.push(pathname);
+    if (pathname === '/auth/v1/user') return Response.json(googleUser);
+    if (pathname.endsWith('/reservar_verificacao')) return Response.json({ resultado: 'ok' });
+    if (pathname.endsWith(':generateContent')) return Response.json(envelope);
+    if (pathname.endsWith('/estornar_verificacao')) return Response.json(null);
+    assert.fail(`Chamada inesperada: ${pathname}`);
+  });
+  const candidate = (finishReason, part) => ({
+    candidates: [{ finishReason, content: { role: 'model', parts: [part] } }],
+  });
+  for (envelope of [
+    { promptFeedback: { blockReason: 'SAFETY' } },
+    candidate('MAX_TOKENS', { text: '{"afirmacoes":[]}' }),
+    candidate('STOP', { text: '{"afirmacoes":[]}', functionCall: { name: 'busca' } }),
+    candidate('STOP', { text: '{"afirmacoes":[]}', thought: 'true' }),
+    candidate('STOP', { text: '{"afirmacoes":[],"campo_extra":42}' }),
+  ]) {
+    assert.equal((await worker.fetch(postText('Uma afirmação.', 'medio'), env)).status, 502);
+    assert.deepEqual(requests.splice(0), [
+      '/auth/v1/user', '/rest/v1/rpc/reservar_verificacao',
+      '/v1beta/models/gemini-3.8-flash:generateContent', '/rest/v1/rpc/estornar_verificacao',
+    ]);
+  }
+});
+
+test('corrige 400 de geração ou 413 da Groq uma vez, sem mudar o esforço nem a entrada', async t => {
+  let failure;
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(new URL(url).hostname, 'api.groq.com');
+    calls.push({ ...JSON.parse(options.body), signal: options.signal });
+    return calls.length === 1 ? failure : completion('{"afirmacoes":[]}');
+  });
+  const outputError = () => Response.json({ error: {
+    code: 'json_validate_failed', failed_generation: 'Dados da falha',
+  } }, { status: 400 });
+  for (failure of [outputError(), new Response('Grande demais.', { status: 413 })]) {
+    const report = await analyze({ ...env, GROQ_MODEL: 'outro-modelo' }, { text: 'Texto original.' });
+    assert.deepEqual(report.afirmacoes, []);
+    assert.equal(calls.length, 2);
+    const [first, second] = calls.splice(0);
+    assert.equal(first.model, 'openai/gpt-oss-120b');
+    assert.equal(second.model, first.model);
+    assert.equal(first.reasoning_effort, 'low');
+    assert.equal(second.reasoning_effort, 'low');
+    assert.equal(first.max_completion_tokens, 2048);
+    assert.equal(second.signal, first.signal);
+    assert.deepEqual(second.messages[1], first.messages[1]);
+    assert.ok(!second.messages[0].content.includes('Dados da falha'));
+    if (failure.status === 400) {
+      assert.equal(second.response_format.type, 'json_object');
+      assert.ok(second.messages[0].content.includes('"additionalProperties":false'));
+      assert.equal(second.max_completion_tokens, 2048);
+    } else {
+      assert.deepEqual(second.response_format, first.response_format);
+      assert.equal(second.max_completion_tokens, 1536);
+    }
+  }
+  failure = Response.json({ error: { code: 'invalid_request_error' } }, { status: 400 });
+  await assert.rejects(analyze(env, { text: 'Texto original.' }), { status: 502 });
+  assert.equal(calls.length, 1);
+});
+
+test('divide o orçamento de correção da Groq entre as etapas e não repete a busca', async t => {
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (new URL(url).hostname === 'api.tavily.com') {
+      calls.push('busca');
+      return Response.json({ results: [] });
+    }
+    const request = JSON.parse(options.body);
+    const stage = request.response_format.json_schema?.name ?? request.response_format.type;
+    calls.push(stage);
+    if (calls.length === 1 || stage === 'relatorio') return new Response(null, { status: 413 });
+    return plan('Uma afirmação.');
+  });
+  await assert.rejects(analyze(env, { text: 'Uma afirmação.' }), { status: 413 });
+  assert.deepEqual(calls, ['afirmacoes', 'afirmacoes', 'busca', 'relatorio']);
 });
 
 test('ignora fontes inválidas e deixa a amostra curta sem pontuação', async t => {
@@ -315,25 +486,31 @@ test('preserva a verificação factual quando a avaliação de indícios falha',
   }
 });
 
-test('expõe Retry-After e preserva CORS e no-store em erros da Groq', async t => {
+test('expõe Retry-After sem retentar e preserva CORS e no-store nos dois modelos', async t => {
+  let providerCalls = 0;
   t.mock.method(globalThis, 'fetch', async url => {
     if (new URL(url).pathname === '/rest/v1/rpc/reservar_verificacao') return Response.json({ resultado: 'ok' });
     switch (new URL(url).hostname) {
       case 'project.example': return Response.json(googleUser);
-      case 'api.tavily.com': return Response.json({ results: [{ url: 'https://source.test/', content: 'Trecho.' }] });
-      case 'api.groq.com': return new Response(null, { status: 429, headers: { 'retry-after': '12' } });
+      case 'api.groq.com':
+      case 'generativelanguage.googleapis.com':
+        providerCalls++;
+        return new Response(null, { status: 429, headers: { 'retry-after': '12' } });
       default: throw new Error('Chamada externa inesperada.');
     }
   });
-  const request = postText('Uma afirmação.');
-  request.headers.set('origin', env.ALLOWED_ORIGINS);
-  const response = await worker.fetch(request, env);
-  assert.equal(response.status, 429);
-  assert.equal(response.headers.get('retry-after'), '12');
-  assert.equal(response.headers.get('access-control-expose-headers'), 'Retry-After');
-  assert.equal(response.headers.get('access-control-allow-origin'), env.ALLOWED_ORIGINS);
-  assert.equal(response.headers.get('cache-control'), 'no-store');
-  assert.match((await response.json()).erro, /12 segundos/);
+  for (const effort of ['leve', 'medio']) {
+    const request = postText('Uma afirmação.', effort);
+    request.headers.set('origin', env.ALLOWED_ORIGINS);
+    const response = await worker.fetch(request, env);
+    assert.equal(response.status, 429);
+    assert.equal(response.headers.get('retry-after'), '12');
+    assert.equal(response.headers.get('access-control-expose-headers'), 'Retry-After');
+    assert.equal(response.headers.get('access-control-allow-origin'), env.ALLOWED_ORIGINS);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.match((await response.json()).erro, /12 segundos/);
+  }
+  assert.equal(providerCalls, 2);
 });
 
 test('valida esforço e cotas antes dos provedores e pseudonimiza somente o IP da borda', async t => {
