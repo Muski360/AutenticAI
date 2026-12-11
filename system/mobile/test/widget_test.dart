@@ -48,11 +48,35 @@ void main() {
   ) async {
     final payload = {
       'id': 'test',
-      'afirmacoes': [],
-      'fontes': [],
+      'afirmacoes': [
+        {
+          'texto': 'A Terra orbita o Sol.',
+          'classificacao': 'sustentada',
+          'fundamentacao': 'conhecimento_modelo',
+          'justificativa': 'A órbita da Terra é heliocêntrica.',
+          'fontes': [],
+        },
+        {
+          'texto': 'Ottawa é a capital do Canadá.',
+          'classificacao': 'sustentada',
+          'fundamentacao': 'fontes',
+          'justificativa': 'A fonte confirma a capital.',
+          'fontes': [1],
+        },
+        {
+          'texto': 'Afirmação específica sem evidência.',
+          'classificacao': 'inconclusiva',
+          'justificativa': 'A informação não pôde ser confirmada.',
+          'fontes': [],
+        },
+      ],
+      'fontes': [
+        {'titulo': 'Fonte do exemplo', 'url': 'https://example.test'},
+      ],
       'indicios_ia': 'Resumo antigo',
       'analise_ia': {
-        'pontuacao': 50,
+        'status': 'avaliada',
+        'pontuacao': 75,
         'conclusao': 'Conclusão atual',
         'evidencias': [
           {
@@ -74,8 +98,11 @@ void main() {
       Uri.parse('https://example.test'),
       () => 'token',
       client: MockClient(
-        (request) async => http.Response(jsonEncode(payload), 200,
-            headers: {'content-type': 'application/json; charset=utf-8'}),
+        (request) async => http.Response(
+          jsonEncode(payload),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        ),
       ),
     );
     addTearDown(api.close);
@@ -91,16 +118,36 @@ void main() {
         ),
       );
       expect(find.text('Conclusão atual'), findsOneWidget);
-      expect(find.text('Pontuação heurística: 50%'), findsOneWidget);
+      expect(find.text('Pontuação heurística: 75%'), findsOneWidget);
+      expect(find.text('Fundamentada em fontes'), findsOneWidget);
       expect(
-        find.text('1 de 2 critérios com evidência apontaram indícios de IA.'),
+        find.text('Conhecimento do modelo · sem confirmação externa'),
         findsOneWidget,
       );
+      expect(find.text('Inconclusiva'), findsOneWidget);
       expect(find.text('Estrutura'), findsOneWidget);
       expect(find.text('“Trecho A”'), findsOneWidget);
       expect(find.text('Explicação B'), findsOneWidget);
       expect(find.text('Resumo antigo'), findsNothing);
     }
+
+    payload['analise_ia'] = {
+      'status': 'indisponivel',
+      'pontuacao': null,
+      'conclusao': 'O provedor está temporariamente indisponível.',
+      'evidencias': [],
+    };
+    final partial = await api.detail('test');
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(child: ReportView(report: partial)),
+        ),
+      ),
+    );
+    expect(find.text('Falha técnica na avaliação de indícios'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.text('Fundamentada em fontes'), findsOneWidget);
   });
 
   testWidgets('Mantém resumo antigo e informa falha ao abrir uma fonte', (

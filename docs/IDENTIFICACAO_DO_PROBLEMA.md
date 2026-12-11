@@ -14,7 +14,7 @@ Já existem agências e ferramentas de checagem, como Aos Fatos, Agência Lupa e
 
 ## Proposta e limites
 
-O usuário pode solicitar uma análise de texto ou imagem. A Tavily pesquisa fontes, e a Groq analisa as afirmações com base nos trechos encontrados. O relatório separa a verificação factual dos indícios de conteúdo criado por IA. Indícios não comprovam autoria, e estudos apontam limitações e erros em detectores de texto [4][5].
+O usuário pode solicitar uma análise de texto ou imagem. A Tavily pesquisa fontes para fundamentar as conclusões. O modelo na Groq também pode avaliar fatos consolidados com base no próprio conhecimento e raciocínio. O relatório identifica a base da conclusão e apresenta separadamente os indícios de conteúdo criado por IA. Estudos sobre detectores de texto mostram que os indícios podem levar a erros de atribuição de autoria [4][5].
 
 O projeto acadêmico está em desenvolvimento e oferece análise nos clientes web, extensão e Android. Ele não substitui uma checagem profissional. O resultado pode estar errado ou ser inconclusivo. O usuário pode consultar as fontes e decidir como interpretar as evidências.
 

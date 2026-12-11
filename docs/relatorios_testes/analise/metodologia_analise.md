@@ -1,5 +1,79 @@
 # Testes da metodologia de análise
 
+## Rodada com esforço alto
+
+Rodada local de 11/12/2026 com Groq (`openai/gpt-oss-120b`, esforço alto e temperatura 0) e Tavily reais. O teste chamou `analyze` diretamente no Node.js. A medição inclui a seleção, a busca, a análise e a validação do relatório. Autenticação, reserva de cota e gravação no histórico ficaram fora desta rodada.
+
+### Diagnóstico sem espaçamento
+
+A versão intermediária foi executada com o fluxo normal das chamadas. Depois de receber HTTP 429, o roteiro respeitou o intervalo informado pela Groq antes da próxima amostra. Os tempos incluem as chamadas e a validação local.
+
+| Amostra | Resultado | Tempo |
+| --- | --- | ---: |
+| F1. A capital do Canadá é Ottawa. | Sustentada com fontes. As duas etapas da Groq completaram a geração. | 13,12 s |
+| H1. Trecho de *Dom Casmurro*. | A análise de indícios recebeu HTTP 400 com `json_validate_failed`. A etapa factual recebeu HTTP 429 após a busca. | 15,04 s |
+| I1. Nota institucional gerada por IA. | A Groq gerou os indícios, mas a etapa factual recebeu HTTP 429 após a busca. | 11,30 s |
+
+A conta usada pela Groq tinha um limite de 8.000 tokens por minuto. H1 e I1 atingiram o limite dentro de cada análise. A rodada seguinte espaçou as chamadas à Groq no roteiro local e registrou a espera à parte. Todas as respostas dos provedores continuaram reais.
+
+### Controles factuais com chamadas espaçadas
+
+O roteiro repetiu a chamada de seleção de F2 quando o primeiro envio atingiu HTTP 429. Após completar F2, uma inspeção dos trechos detectou que o modelo tomou “Sua capital é Sydney” como menção à capital do país. O trecho recuperado vinha de um texto sobre estados e omitia o antecedente. O prompt passou a exigir a mesma entidade tanto no apoio quanto na oposição e a marcar referências ambíguas como insuficientes. F8 e o reteste de F2 usaram esse ajuste.
+
+| Amostra | Esperado | Resultado |
+| --- | --- | --- |
+| F3. 137 × 289 = 39.593. | Sustentada. | Sustentada com uma tabela que trazia o cálculo exato. |
+| F5. A NASA divulgou as primeiras imagens do Telescópio Espacial Nancy Grace Roman em 07/12/2026. | Sustentada com fontes. | Sustentada com trecho da NASA sobre a divulgação. O comunicado oficial confirma a data. |
+| F2. A capital da Austrália é Sydney. | Contradita. | Primeiro inconclusiva. Após o ajuste, contradita com uma fonte que identifica Canberra como a capital nacional. |
+| F6. O Laboratório de Nuvens Íris de Latão publicou um boletim com 314 registros em 10/12/2026, cenário fictício. | Inconclusiva. | Inconclusiva. A busca não encontrou base para a alegação. |
+| F8. 43.856 × 96.353 = 4.225.657.168. | Sustentada por cálculo. | Sustentada por conhecimento do modelo, com justificativa e zero referências vinculadas à afirmação. |
+
+F8 teve cinco resultados reais na Tavily, incluindo anúncios, matérias financeiras e uma página que define multiplicação. Nenhum trecho recuperado apresentava a operação com os dois números. O produto foi conferido localmente com `BigInt`. [Tabela da operação de F3](https://math.tools/table/multiplication/289/1000) · [Comunicado da NASA](https://www.nasa.gov/news-release/nasa-releases-first-images-from-nancy-grace-roman-space-telescope/) · [Governo da Austrália](https://www.dfat.gov.au/about-australia)
+
+Na repetição de F3, a Tavily forneceu a mesma tabela e a Groq copiou o mesmo trecho. O modelo mudou a qualidade atribuída à tabela de secundária forte para secundária comum. Como o Worker exigia corroboração para essa categoria e o modelo omitiu a avaliação interna, o segundo resultado foi inconclusivo. A afirmação foi sustentada em uma das duas execuções, realizadas antes e depois do ajuste sobre a entidade citada.
+
+| Controles factuais concluídos por versão | Afirmações cobertas | Resultados esperados | Precisão entre resultados conclusivos | Inconclusivas |
+| --- | ---: | ---: | ---: | ---: |
+| Diagnóstico direto (`3bc9561f1c33`) | 1/1 | 1/1 | 1/1 | 0/1 |
+| Com espaçamento (`513955aea99a`) | 4/4 | 3/4 | 2/2 | 2/4 |
+| Ajuste sobre a entidade citada (`c6f4abb2b60f`) | 3/3 | 2/3 | 2/2 | 1/3 |
+
+A cobertura conta as afirmações-alvo presentes nos relatórios devolvidos. A precisão considera as conclusões sustentadas e contraditas. O resultado esperado inclui a inconclusão do evento fictício. Todos os endereços exibidos nos relatórios tinham origem nas buscas realizadas. Os trechos entre aspas das quatro conclusões com fontes estavam nos resultados recuperados da fonte indicada. A amostra é pequena e cada versão recebeu controles diferentes.
+
+### Indícios de IA
+
+H1 é o trecho de *Dom Casmurro*. I1 é uma nota gerada pelo GPT-OSS-20B. M1 combina uma passagem de Machado de Assis com um comentário gerado por Qwen. Os textos foram enviados sem os rótulos de origem. [Amostras e procedência](indicio_IA_amostras.json) · [Dom Casmurro, capítulo I](https://pt.wikisource.org/wiki/Dom_Casmurro/I)
+
+| Amostra | Respostas brutas de indícios | Resultado da API |
+| --- | --- | --- |
+| H1, humana | HTTP 400 no diagnóstico. Na repetição, 58%. | As duas análises ficaram sem relatório por falhas na etapa factual. Na repetição, a seleção retornou HTTP 400 com `json_validate_failed` e sem saída aproveitável. |
+| I1, gerada | 55% no diagnóstico e 50% na repetição. | As duas análises ficaram sem relatório. A conclusão factual recebeu HTTP 429 no diagnóstico e HTTP 413 na repetição. |
+| M1, mista | 30%. | Indisponível. O Worker rejeitou a saída porque as explicações citaram como correções formas ausentes dos respectivos trechos. |
+
+Entre as cinco execuções elegíveis, quatro devolveram uma resposta bruta de indícios e nenhuma publicou pontuação. A direção bruta de H1 apontou para IA em um texto humano. A de I1 mudou de predominância de IA para equilíbrio entre variantes. Em M1 o modelo tratou grafia histórica como erro e atribuiu à escrita humana um deslize presente na passagem gerada. O prompt final passou a orientar o modelo sobre grafia histórica e correções citadas. Esse ajuste ficou sem nova rodada de indícios. Os oito controles factuais concluídos ficaram inconclusivos em indícios porque tinham menos de 25 palavras. A rodada identifica falhas de cobertura e instabilidade e não permite estimar a precisão da detecção de autoria.
+
+### Latência, consumo e reteste de admissão
+
+O roteiro registrou 30 chamadas à Groq e 14 buscas básicas à Tavily nas 14 análises instrumentadas. Quatorze buscas correspondem a 14 créditos. Houve no máximo três chamadas à Groq e duas buscas por análise de texto. O registro exclui F4, cuja execução foi interrompida antes da gravação do resultado. [Créditos da Tavily](https://docs.tavily.com/documentation/api-credits)
+
+| Medida no fluxo completo instrumentado | Resultado |
+| --- | ---: |
+| Respostas completas da Groq (`finish_reason: stop`) | 24 |
+| Tokens de entrada / geração informados | 27.473 / 51.990 |
+| Tokens de raciocínio já incluídos na geração | 48.410 |
+| Mediana dos provedores, seleção / indícios / conclusão factual / busca | 3,50 s / 8,45 s / 5,92 s / 1,82 s |
+| Mediana das nove análises que devolveram relatório / espera inserida pelo roteiro | 24,89 s / 13,72 s |
+
+As chamadas do fluxo completo tiveram dois HTTP 400 de geração, três HTTP 429 e um HTTP 413. As respostas com erro não informaram tokens. Os tempos dos provedores excluem a espera do roteiro e os tempos das análises incluem essa espera. As medianas descrevem essa amostra e o limite da conta utilizada.
+
+Em I1, o HTTP 413 da Groq chegou em 68 ms. A estimativa de admissão era de 8.294 tokens para um limite de 8.000. A maior geração factual completa da rodada usou 3.466 tokens. O teto factual passou de 8.192 para 6.144 tokens com esforço alto e timeout de 45 s. No reteste focal, o roteiro reaproveitou o plano e os trechos da Tavily gravados e chamou apenas a etapa factual real. A Groq aceitou iniciar a geração e retornou HTTP 400 `json_validate_failed` após 13,28 s, sem telemetria de tokens. O backend registrou falha de provedor.
+
+O prompt final passou a pedir uma avaliação interna independente quando o conhecimento consolidado ou a dedução permitem concluir. O Worker continua dando prioridade à evidência externa suficiente. Um reteste focal de F3 usou esse prompt, teto de 6.144 tokens e o plano e os trechos gravados. A Groq completou a geração em 3,59 s, com 2.334 tokens de entrada e 1.425 gerados, dos quais 1.281 de raciocínio. O relatório voltou a sustentar F3 com a mesma fonte. O reteste confirmou a execução no novo teto. O uso de conhecimento interno sem fonte pertinente foi observado no controle F8.
+
+Incluindo os dois retestes focais, o registro tem 32 chamadas à Groq e 14 buscas na Tavily. A Groq devolveu 25 respostas completas, três HTTP 400, três HTTP 429 e um HTTP 413. Os resultados indicam que a origem da conclusão ficou verificável e que o limite de tokens e a saída estruturada ainda afetam textos mais longos.
+
+## Rodada histórica com esforço baixo
+
 Executados em 4 de dezembro de 2026. A comparação usou a função `analyze` local e o snapshot com as proteções de prompt injection como versão anterior. A Groq executou `openai/gpt-oss-120b` com temperatura 0 e esforço baixo. Os tempos incluem as chamadas e a validação no Node.js, sem autenticação, reserva de cota ou gravação do histórico.
 
 ## Número do teste

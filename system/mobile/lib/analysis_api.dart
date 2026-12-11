@@ -33,6 +33,7 @@ typedef AnalysisSummary = ({String id, String text});
 typedef AnalysisClaim = ({
   String text,
   String classification,
+  String? basis,
   String explanation,
   List<int> references,
 });
@@ -44,6 +45,7 @@ typedef AiEvidence = ({
   String explanation,
 });
 typedef AiAssessment = ({
+  String? status,
   int? score,
   String conclusion,
   List<AiEvidence> evidence,
@@ -187,8 +189,12 @@ class AnalysisApi {
     }
     request.headers['authorization'] = 'Bearer $accessToken';
     request.followRedirects = false;
-    // A análise de um print pode usar quatro chamadas externas antes de salvar.
-    final timeout = Duration(seconds: request.method == 'POST' ? 135 : 25);
+    // O prazo da análise inclui os provedores e a reserva, gravação ou estorno.
+    final timeout = Duration(
+      seconds: request.method == 'POST'
+          ? (request.url.path == '/analises' ? 175 : 135)
+          : 25,
+    );
     final response = await _client
         .send(request)
         .then(http.Response.fromStream)
@@ -251,15 +257,17 @@ AnalysisReport _readReport(Object? data) {
       claims: claims
           .map(
             (claim) => switch (claim) {
-              {
-                'texto': final String text,
-                'classificacao': final String classification,
-                'justificativa': final String explanation,
-                'fontes': final List references,
-              } =>
+              final Map item &&
+                  {
+                    'texto': final String text,
+                    'classificacao': final String classification,
+                    'justificativa': final String explanation,
+                    'fontes': final List references,
+                  } =>
                 (
                   text: text,
                   classification: classification,
+                  basis: _optionalText(item['fundamentacao']),
                   explanation: explanation,
                   references: references.whereType<int>().toList(),
                 ),
@@ -293,6 +301,7 @@ AiAssessment? _readAiAssessment(Object? data) {
     'evidencias': final List evidence,
   }) {
     return (
+      status: _optionalText(data['status']),
       score: score,
       conclusion: conclusion,
       evidence: evidence

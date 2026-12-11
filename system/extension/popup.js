@@ -1,4 +1,4 @@
-import { historyPageSize, historyTitleText, maxText, requestAnalysis, sourceUrl } from "../analysis-client.mjs";
+import { claimBasisLabel, historyPageSize, historyTitleText, maxText, requestAnalysis, sourceUrl } from "../analysis-client.mjs";
 
 const $ = id => document.getElementById(id);
 let pendingText = "";
@@ -143,7 +143,14 @@ function showReport(report) {
     const verdict = element("strong", labels[claim.classificacao]);
     verdict.className = "verdict";
     verdict.dataset.verdict = claim.classificacao;
-    article.append(element("h3", claim.texto), verdict, element("p", claim.justificativa));
+    article.append(element("h3", claim.texto), verdict);
+    const basis = claimBasisLabel(claim.fundamentacao);
+    if (basis) {
+      const note = element("p", basis);
+      note.className = "muted";
+      article.append(note);
+    }
+    article.append(element("p", claim.justificativa));
     const references = claim.fontes.filter(number => report.fontes[number - 1]);
     if (references.length) {
       const citations = element("p", "Fontes: ");
@@ -186,9 +193,12 @@ function showReport(report) {
   body.append(sourcesSection);
   const authorship = element("div");
   authorship.className = "authorship";
-  authorship.append(element("h3", "Indícios de conteúdo gerado por IA"),
-    element("p", report.indicios_ia || "O relatório não apontou indícios."),
-    element("p", "Indícios não confirmam a autoria do conteúdo."));
+  const assessment = report.analise_ia;
+  const unavailable = assessment?.status === "indisponivel";
+  authorship.append(element("h3", "Indícios de conteúdo gerado por IA"));
+  if (unavailable) authorship.append(element("strong", "Falha técnica na avaliação de indícios"));
+  authorship.append(element("p", assessment?.conclusao || report.indicios_ia || "O relatório não apontou indícios."));
+  if (!unavailable) authorship.append(element("p", "Indícios não confirmam a autoria do conteúdo."));
   body.append(authorship);
   $("result").hidden = false;
   $("result").querySelector("h2").focus();

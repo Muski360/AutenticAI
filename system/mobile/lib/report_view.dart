@@ -14,6 +14,11 @@ class ReportView extends StatelessWidget {
     'inconclusiva': 'Inconclusiva',
   };
 
+  static const _bases = {
+    'fontes': 'Fundamentada em fontes',
+    'conhecimento_modelo': 'Conhecimento do modelo · sem confirmação externa',
+  };
+
   static const _criteria = {
     'padroes': 'Padrões linguísticos',
     'previsibilidade': 'Previsibilidade',
@@ -30,6 +35,7 @@ class ReportView extends StatelessWidget {
     final sources = report.sources;
     final type = Theme.of(context).textTheme;
     final assessment = report.aiAssessment;
+    final unavailable = assessment?.status == 'indisponivel';
     final findings = Panel(
       rule: blue,
       child: Column(
@@ -73,6 +79,10 @@ class ReportView extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
+            if (_bases[claim.basis] case final String basis) ...[
+              Text(basis, style: const TextStyle(color: muted)),
+              const SizedBox(height: 4),
+            ],
             Text(claim.explanation),
             if (claim.references.isNotEmpty) ...[
               const SizedBox(height: 8),
@@ -170,22 +180,23 @@ class ReportView extends StatelessWidget {
                     child: LinearProgressIndicator(value: score / 100),
                   ),
                 ),
-                Text(
-                  '${assessment!.evidence.where((item) => item.signal == 'ia').length} de ${assessment.evidence.length} critérios com evidência apontaram indícios de IA.',
-                ),
                 const SizedBox(height: 8),
               ],
+              if (unavailable)
+                Text(
+                  'Falha técnica na avaliação de indícios',
+                  style: type.titleSmall,
+                ),
               Text(
                 assessment?.conclusion ??
                     report.aiSignals ??
                     'Este relatório não registra indícios de IA.',
               ),
-              Text(
-                assessment != null
-                    ? 'Estimativa heurística. Indícios não comprovam autoria.'
-                    : 'Indícios não confirmam autoria.',
-                style: const TextStyle(color: muted),
-              ),
+              if (!unavailable)
+                const Text(
+                  'Indícios não comprovam autoria.',
+                  style: TextStyle(color: muted),
+                ),
               if (assessment != null)
                 for (final signal in ['ia', 'humano'])
                   if (assessment.evidence.any(

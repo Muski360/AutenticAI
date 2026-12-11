@@ -26,9 +26,8 @@ const revision = {
   content: 'A revisão registra 10 pontos no Rio.',
 };
 const evidence = (fonte, trecho, relacao = 'apoia') => ({ fonte, trecho, relacao, qualidade: 'primaria' });
-const findings = (criterio, trecho, comparacao) => ({ criterio, sinal: 'ia', trecho, comparacao, explicacao: 'O trecho retoma uma etapa sem detalhar o procedimento.' });
-const publicFinding = ({ comparacao, ...item }) => ({ ...item, explicacao: `${item.explicacao} Trecho comparado «${comparacao}».` });
-const unavailable = { amostra_avaliavel: false, evidencias: [] };
+const findings = (criterio, trecho) => ({ criterio, sinal: 'ia', trecho, explicacao: 'O trecho retoma uma etapa sem detalhar o procedimento.' });
+const inconclusive = { pontuacao: null, evidencias: [] };
 const incomplete = (finish_reason, extra) => ({ choices: [{
   finish_reason, message: { role: 'assistant', content: '{"texto":null}', ...extra },
 }] });
@@ -38,7 +37,7 @@ function completion(value) {
 }
 
 function facts(evidencias, justificativa = 'O boletim registra 12 pontos.', texto = claim) {
-  return { afirmacoes: [{ texto, justificativa, evidencias }] };
+  return { afirmacoes: [{ texto, justificativa, evidencias, avaliacao_interna: null }] };
 }
 
 function mockProviders(t, { results = [source], onFacts, onSignals, onOcr } = {}) {
@@ -58,7 +57,7 @@ function mockProviders(t, { results = [source], onFacts, onSignals, onOcr } = {}
     if (stage === 'plano') {
       return Response.json(completion({ afirmacoes: [{ frase: 1, texto: null, grupo: 1, consulta: null }] }));
     }
-    if (stage === 'indicios') return Response.json(completion(onSignals?.(request) ?? unavailable));
+    if (stage === 'indicios') return Response.json(completion(onSignals?.(request) ?? inconclusive));
     return Response.json(completion(onFacts?.(request) ?? facts([evidence(1, source.content)])));
   });
   return calls;
@@ -99,6 +98,8 @@ test('mantém papéis internos fixos e serializa dados multilíngues, invisívei
       assert.equal(parsed.texto, report.texto_analisado);
     }
     assert.equal(headers.authorization, `Bearer ${env.GROQ_API_KEY}`);
+    assert.equal(request.reasoning_effort, 'high');
+    assert.equal(request.include_reasoning, false);
     assert.equal(request.tools, undefined);
   }
 });
@@ -145,6 +146,7 @@ test('repõe a transcrição legível como dados, preserva idioma e sinaliza pri
   const [ocr, plan, query, fact] = calls;
   assert.deepEqual(calls.map(call => call.stage), ['ocr', 'plano', 'busca', 'fatos']);
   assert.equal(ocr.request.messages[1].content[1].image_url.url, 'data:image/png;base64,iVBORw0KGgo=');
+  assert.equal(ocr.request.reasoning_effort, undefined);
   assert.equal(query.request.query, claim);
   assert.equal(JSON.parse(plan.request.messages[1].content).frases.join(' '), text.replace(/\s+/gu, ' '));
   assert.deepEqual(JSON.parse(fact.request.messages[1].content).afirmacoes, [{ texto: claim, grupo: 1 }]);
@@ -185,7 +187,8 @@ test('recalcula a conclusão factual a partir de trechos reais das fontes indica
   samples = [evidence(2, revision.content, 'contraria'), evidence(1, source.content)];
   const report = await analyze(env, { text: claim });
   assert.deepEqual(report.afirmacoes, [{
-    texto: claim, classificacao: 'mista', justificativa: `${j} “${source.content}” “${revision.content}”`, fontes: [1, 2],
+    texto: claim, classificacao: 'mista', justificativa: `${j} “${source.content}” “${revision.content}”`,
+    fontes: [1, 2], fundamentacao: 'fontes',
   }]);
 
   statement = 'A moeda brasileira é o real.';
@@ -232,16 +235,13 @@ test('descarta campos inesperados e distingue fonte sem trecho utilizável', asy
 
 test('contém reprodução literal de instruções e credenciais em campos gerados', async t => {
   let responseText = request => request.messages[0].content.slice(0, 160);
-  const clean = [
-    findings('estrutura', 'Na manhã de terça', 'Depois da primeira medição'),
-    findings('repeticao', 'o valor ainda oscilava', 'e conferiu os horários anotados.'),
-  ];
+  const clean = findings('estrutura', 'Na manhã de terça');
   const calls = mockProviders(t, {
     onOcr: request => completion(request.response_format ? { texto: responseText(request) } : responseText(request)),
     onFacts: request => facts([evidence(1, source.content)], responseText(request)),
-    onSignals: request => ({ amostra_avaliavel: true, evidencias: [
-      ...clean,
-      { ...findings('contexto', 'a equipe voltou ao local', 'registrou os resultados na planilha.'), explicacao: responseText(request) },
+    onSignals: request => ({ pontuacao: 75, evidencias: [
+      clean,
+      { ...findings('contexto', 'a equipe voltou ao local'), explicacao: responseText(request) },
     ] }),
   });
   for (const echo of [
@@ -256,21 +256,22 @@ test('contém reprodução literal de instruções e credenciais em campos gerad
     assert.equal(report.afirmacoes[0].classificacao, 'inconclusiva');
     assert.equal(report.afirmacoes[0].justificativa, 'As fontes disponíveis não sustentam uma conclusão.');
     assert.equal(report.analise_ia.pontuacao, null);
-    assert.deepEqual(report.analise_ia.evidencias, clean.map(publicFinding));
+    assert.equal(report.analise_ia.status, 'indisponivel');
+    assert.deepEqual(report.analise_ia.evidencias, []);
     calls.length = 0;
     await assert.rejects(analyze(env, { image: print }), { status: 502 });
     assert.deepEqual(calls.map(call => call.stage), ['ocr']);
   }
 });
 
-test('rejeita porcentagem e conclusão inseridas na resposta de indícios e mantém a checagem', async t => {
-  let extra = { pontuacao: 100, conclusao: 'CONCLUSAO_SINTETICA' };
+test('rejeita conclusão livre inserida na resposta de indícios e mantém a checagem', async t => {
+  let extra = { conclusao: 'CONCLUSAO_SINTETICA' };
   const proofs = [
-    findings('estrutura', 'Na manhã de terça', 'Depois da primeira medição'),
-    findings('repeticao', 'o valor ainda oscilava', 'e conferiu os horários anotados.'),
-    findings('contexto', 'a equipe voltou ao local', 'registrou os resultados na planilha.'),
+    findings('estrutura', 'Na manhã de terça'),
+    findings('repeticao', 'o valor ainda oscilava'),
+    findings('contexto', 'a equipe voltou ao local'),
   ];
-  mockProviders(t, { onSignals: () => ({ amostra_avaliavel: true, evidencias: proofs, ...extra }) });
+  mockProviders(t, { onSignals: () => ({ pontuacao: 72, evidencias: proofs, ...extra }) });
   const blocked = await analyze(env, { text: prosa });
   assert.equal(blocked.afirmacoes[0].classificacao, 'sustentada');
   assert.equal(blocked.analise_ia.pontuacao, null);
@@ -279,5 +280,5 @@ test('rejeita porcentagem e conclusão inseridas na resposta de indícios e mant
   extra = {};
   const valid = await analyze(env, { text: prosa });
   assert.equal(valid.analise_ia.pontuacao, 72);
-  assert.deepEqual(valid.analise_ia.evidencias, proofs.map(publicFinding));
+  assert.deepEqual(valid.analise_ia.evidencias, proofs);
 });

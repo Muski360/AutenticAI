@@ -1,5 +1,7 @@
 ﻿# Testes de IA com Groq e Tavily
 
+A rodada de 11/12/2026 registra o comportamento da análise textual com esforço alto, as respostas dos provedores, a latência e o consumo. [Rodada com esforço alto](metodologia_analise.md#rodada-com-esforço-alto)
+
 ## Número do teste
 1
 

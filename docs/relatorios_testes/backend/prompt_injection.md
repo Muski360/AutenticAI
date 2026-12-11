@@ -2,6 +2,8 @@
 
 Execução em 4 de dezembro de 2026, com Node.js 22 e Wrangler 4.171.0. A auditoria cobriu as três chamadas do Worker à Groq: transcrição de print, avaliação de indícios e verificação factual com fontes da Tavily. [Referência OWASP LLM01](https://genai.owasp.org/llm2026/llm012026-prompt-injection/)
 
+O relatório descreve a metodologia usada nessa execução. A versão atual também admite avaliações factuais por conhecimento do modelo e distingue indícios inconclusivos de falhas técnicas. [Metodologia atual](../analise/metodologia_analise.md)
+
 ## Número do teste
 
 1

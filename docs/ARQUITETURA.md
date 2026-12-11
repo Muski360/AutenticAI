@@ -43,12 +43,12 @@ O cadastro por e-mail envia um código de confirmação pelo Supabase. A pessoa 
 1. O usuário entra com Google ou e-mail e senha e seleciona o conteúdo na web, na extensão ou no Android.
 2. Web e Android aceitam texto digitado ou print escolhido. Por padrão, mostram uma prévia e pedem confirmação. A preferência da conta permite envio direto desses conteúdos. O Android também aceita captura autorizada pelo botão flutuante e sempre pede confirmação dessa imagem. A extensão extrai o texto da página ativa e pede confirmação.
 3. O Worker valida a sessão, a entrada e o plano antes de reservar a verificação. Para um print, a Groq transcreve a imagem em JSON com `qwen/qwen3.8-27b`. Um modelo seleciona até cinco afirmações pelas posições das frases e as agrupa em até dois assuntos. Se o trecho copiado divergir, o Worker tenta recuperar a frase apontada. Uma seleção sem nenhum trecho válido retorna `502`. A consulta usa uma passagem literal da afirmação principal, de preferência sem o valor em disputa. A busca básica usa até cinco fontes e dá preferência a domínios distintos quando há duas consultas.
-4. Na etapa factual, a Groq recebe as afirmações e os trechos das fontes com título, domínio e data quando disponível. O Worker confere as citações e recupera o contexto entre partes descontínuas. Uma fonte primária pertinente ou uma fonte secundária forte e direta pode sustentar uma conclusão. Cobertura secundária comum precisa de duas referências independentes. Se a evidência nos dois sentidos for suficiente, a classificação é mista. Oposição credível sem resolução deixa a afirmação inconclusiva. Falhas só nos indícios permitem entregar a checagem factual com o índice indisponível.
+4. Na etapa factual, a Groq recebe as afirmações e os trechos disponíveis, com título, domínio e data quando houver. O Worker confere as citações e recupera o contexto entre partes descontínuas. A Groq pode avaliar fatos consolidados e deduções pelo próprio conhecimento quando a busca termina sem evidência externa decisiva. Falhas só nos indícios permitem entregar a checagem factual com o índice indisponível.
 5. O histórico salva o texto enviado ou extraído da imagem, o resultado e as fontes, vinculados ao usuário. O print original não é armazenado permanentemente. Cada usuário pode consultar e excluir seus próprios registros.
 
-O envio depende de uma ação do usuário. O banco restringe o histórico à conta que criou o relatório. A busca prioriza os assuntos selecionados, e o conteúdo pode ter outras afirmações sem cobertura. O modelo estima pertinência, autoridade e vigência com os dados disponíveis. Domínios e trechos distintos ajudam a evitar contagem duplicada, com alcance limitado para identificar republicações e controle editorial comum. Uma consulta sem fontes ou uma fonte sem evidência pertinente pode levar à inconclusão. Falha da Tavily retorna erro no fluxo de análise. [Testes de precisão factual](relatorios_testes/analise/precisao_factual.md)
+A busca prioriza os assuntos selecionados, e o conteúdo pode ter outras afirmações sem cobertura. Uma fonte primária pertinente ou uma fonte secundária forte e direta pode sustentar uma conclusão. Para cobertura secundária comum, o Worker busca dois domínios e trechos distintos, com alcance limitado para identificar republicações e controle editorial comum. Evidência suficiente nos dois sentidos produz classificação mista. Oposição credível sem resolução mantém a afirmação inconclusiva. Falha da Tavily retorna erro no fluxo de análise. [Testes de precisão factual](relatorios_testes/analise/precisao_factual.md)
 
-Os clientes aguardam até 135 segundos no envio da análise para acomodar a sequência de chamadas de um print. A consulta e a exclusão de histórico têm prazo de 25 segundos.
+As etapas textuais usam `openai/gpt-oss-120b` com `reasoning_effort: "high"` na configuração padrão. A seleção de afirmações tem teto de 4.096 tokens e 25 segundos, a etapa de indícios tem 6.144 tokens e 40 segundos e a verificação factual tem 6.144 tokens e 45 segundos. Os tetos de tokens incluem o raciocínio e a resposta. As duas buscas da Tavily podem rodar em paralelo, com até 20 segundos cada. A transcrição do print tem 35 segundos. O caminho dos provedores de um print pode chegar a 125 segundos. Os clientes aguardam até 175 segundos em `POST /analises` para incluir as operações do Supabase, como reserva, salvamento e estorno. A consulta e a exclusão do histórico têm prazo de 25 segundos.
 
 Os modelos do histórico, dos planos e do consumo estão no [diagrama entidade-relacionamento](DER.md).
 
@@ -71,29 +71,9 @@ A captura não fica ativa continuamente. Detalhes e requisitos variam com a vers
 
 ## Resultado e níveis de análise
 
-A verificação factual e os indícios de conteúdo gerado por IA são avaliados separadamente. A web e o Android mostram a conclusão, os trechos e as explicações. A extensão apresenta o resumo textual.
+A verificação factual identifica a base da conclusão em cada afirmação. “Fundamentada em fontes” indica evidência externa conferida. “Conhecimento do modelo · sem confirmação externa” indica uma avaliação de fato consolidado ou uma dedução. Alegações recentes, controversas, específicas, médicas, jurídicas ou sujeitas a mudanças exigem fontes adequadas. Quando as fontes confiáveis e o conhecimento do modelo divergem, a conclusão segue a evidência externa. Se os elementos disponíveis não bastarem, a afirmação fica inconclusiva. [Contrato da verificação factual](../system/backend/README.md#verificação-factual)
 
-A Groq examina sete critérios em três famílias.
-
-**Forma**
-
-1. **Padrões linguísticos.** Variação na sintaxe e na cadência das frases.
-2. **Previsibilidade.** Uso de sequências formulaicas além do esperado para o gênero do texto.
-3. **Estrutura.** Organização e encadeamento do argumento.
-
-**Léxico**
-
-4. **Repetição.** Recorrência de formulações ou ideias sem função aparente.
-5. **Vocabulário.** Precisão das escolhas de palavras no contexto.
-
-**Discurso**
-
-6. **Naturalidade.** Fluidez da escrita e variação de voz.
-7. **Contextualização.** Relação entre os detalhes narrados e a situação descrita.
-
-O Worker exige duas passagens literais distintas e sem sobreposição para cada evidência. A Groq avalia o efeito entre as passagens. O Worker confere as aspas nas passagens, escolhe um conjunto sem sobreposições que cubra mais famílias e critérios e descarta critérios com sinais opostos. Calcula o índice com pelo menos 60 palavras e evidências em **três ou mais critérios de pelo menos duas famílias**.
-
-Cada critério contribui com +1 para indício de IA, −1 para um traço contextualizado ou zero sem evidência aceita. O Worker divide o saldo de cada família pelo número total de critérios dela. A média das três famílias é convertida de −1 a +1 para a escala de 0 a 100, centrada em 50. A autoria continua indeterminada. Amostras insuficientes e falhas retornam um resultado inconclusivo sem porcentagem. [Contrato da API](../system/backend/README.md#indícios-de-geração-por-ia)
+Em uma etapa separada, a Groq avalia o conjunto da escrita a partir de 25 palavras. Considera estrutura, previsibilidade, repetição, vocabulário, naturalidade, coerência e desenvolvimento das ideias. Para aceitar um índice inteiro de 0 a 100, o Worker exige pelo menos um trecho e confere os trechos citados no original. A pontuação é uma estimativa heurística de indícios, sem determinação de autoria. Amostras sem elementos suficientes ficam inconclusivas e falhas técnicas deixam a avaliação indisponível, ambas sem pontuação. A web e o Android mostram trechos e explicações. A extensão apresenta o resumo textual. [Contrato dos indícios de IA](../system/backend/README.md#indícios-de-geração-por-ia)
 
 Web e Android oferecem esforço Leve no Gratuito e seletores demonstrativos Médio, Alto e Ultra no Plus. Todos usam o pipeline Light com a mesma busca e os mesmos modelos. Uma implementação de maior profundidade para os níveis superiores é uma proposta futura.
 

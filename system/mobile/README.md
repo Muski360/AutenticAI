@@ -2,6 +2,8 @@
 
 Cliente Flutter para Android 8 ou superior. Permite analisar texto digitado, um print escolhido no aparelho ou uma captura iniciada pelo botão flutuante.
 
+No relatório, cada conclusão identifica sua base em fontes ou no conhecimento do modelo. A seção de indícios de IA distingue a falta de evidências no texto da indisponibilidade por falha técnica. [Contrato da API](../backend/README.md#verificação-factual)
+
 Prepare a [configuração compartilhada](../backend/README.md#configuração) e inicie a API. No emulador, o app acessa a API local por `10.0.2.2:8787`. Em um aparelho físico com depuração USB, use `adb reverse tcp:8787 tcp:8787` e defina `ANDROID_API_URL=http://127.0.0.1:8787` no arquivo compartilhado.
 
 O Supabase do projeto já aceita o retorno `br.edu.senai.autenticai://login-callback`. Em outro projeto, cadastre essa URL no Supabase Auth e habilite o Google.

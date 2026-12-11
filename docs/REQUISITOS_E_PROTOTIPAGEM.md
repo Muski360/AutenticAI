@@ -39,7 +39,7 @@ Para simular o upgrade, o usuário autenticado abre o checkout na web ou no Andr
 | **Acesso** | Entrar com Google ou e-mail e senha, criar conta, confirmar o e-mail com um código e encerrar a sessão. |
 | **Nova análise** | Na web e no Android, digitar texto, escolher print e selecionar esforço. No Android, também iniciar captura pelo botão flutuante. Na extensão, ler a aba ativa. |
 | **Prévia** | Mostrar o texto ou a imagem que será enviada, informar o uso de IA e permitir confirmar ou cancelar. |
-| **Resultado** | Mostrar afirmações, classificação, justificativas e fontes disponíveis. Na web e no Android, apresentar indícios de IA em uma seção própria com conclusão, trechos, explicações e índice heurístico quando houver evidências suficientes. |
+| **Resultado** | Mostrar afirmações, classificação, justificativas e a base da conclusão, com as fontes que a sustentam quando disponíveis. Na web e no Android, apresentar indícios de IA em uma seção própria com conclusão, trechos, explicações e índice heurístico quando houver evidências suficientes. |
 | **Histórico** | Consultar e excluir as próprias análises; mostrar texto, resultado e fontes, sem guardar o print original. |
 | **Planos e checkout** | Comparar Gratuito e Plus, consultar o plano atual e simular a ativação do Plus com PIX ilustrativo quando habilitada. |
 | **Configurações** | Na web e no Android, alterar a confirmação antes do envio e o nome, consultar e-mail e plano, faturamento demonstrativo e utilização. |
@@ -47,8 +47,8 @@ Para simular o upgrade, o usuário autenticado abre o checkout na web ou no Andr
 ## Estados e falhas
 
 - **Processando:** indicar que a análise está em andamento, sem prometer tempo de resposta.
-- **Inconclusivo:** explicar quando não houver afirmações verificáveis ou faltarem evidências, fontes ou citações que possam ser conferidas.
-- **Falha de análise ou conexão:** informar o problema e permitir nova tentativa, preservando a entrada quando possível.
+- **Inconclusivo** quando faltarem elementos suficientes para avaliar a afirmação ou o padrão de escrita. Explicar a limitação.
+- **Falha de análise ou conexão** quando uma etapa estiver indisponível. Informar o problema e permitir nova tentativa, preservando a entrada quando possível.
 - **Limite de análise:** exibir a mensagem da API sobre envios repetidos, análises em andamento ou cotas.
 - **Permissão negada ou tela protegida:** explicar a restrição; não capturar nem enviar conteúdo sem autorização.
 

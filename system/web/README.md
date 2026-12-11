@@ -2,7 +2,7 @@
 
 Cliente em Next.js para login com Google ou e-mail e senha, análise de texto ou print e histórico.
 
-Os relatórios apresentam indícios linguísticos em uma seção própria, com conclusão, trechos do conteúdo e explicações. A pontuação é uma estimativa heurística exibida quando há evidências suficientes. O histórico antigo continua exibindo o resumo textual. [Metodologia e contrato da API](../backend/README.md#indícios-de-geração-por-ia)
+Os relatórios identificam se cada conclusão tem evidência externa ou se vem do conhecimento do modelo. A seção de indícios linguísticos apresenta conclusão, trechos do conteúdo e explicações. A pontuação heurística aparece quando há evidência no texto. A interface distingue uma avaliação inconclusiva de uma avaliação indisponível por falha técnica. [Metodologia e contrato da API](../backend/README.md#indícios-de-geração-por-ia)
 
 A página inicial continua disponível com a sessão ativa. Use `/analise` para enviar conteúdo e `/historico` para consultar análises salvas. Ao acessar qualquer uma dessas páginas sem sessão, entre na conta para continuar.
 
@@ -23,7 +23,7 @@ No Supabase Auth, habilite o provedor Google e autorize `http://localhost:3000/`
 
 Inicie a [API local](../backend/README.md) e abra [localhost:3000](http://localhost:3000). Entre com um dos métodos disponíveis. Para criar uma conta por e-mail, use **Criar conta** e digite o código recebido na própria página. [Configuração de e-mail](../backend/README.md#login-por-e-mail) · [Testes de login](../../docs/relatorios_testes/clientes/login.md)
 
-Envie um texto com pelo menos 60 palavras para testar a verificação factual e a avaliação de indícios de IA. Abra o relatório pelo histórico para conferir se ele foi salvo. Use `npm run lint` e `npm run build` para validar o projeto.
+Envie um texto com pelo menos 25 palavras e uma afirmação verificável para testar a verificação factual e a avaliação de indícios de IA. Abra o relatório pelo histórico para conferir se ele foi salvo. Use `npm run lint` e `npm run build` para validar o projeto.
 
 No espaço autenticado, o menu da conta abre as **Configurações**. A confirmação antes do envio vem habilitada. A preferência e o nome ficam no Supabase Auth. Faturamento e utilização usam os dados da API no horário de Brasília.
 

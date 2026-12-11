@@ -25,8 +25,8 @@ Na web e no Android, o seletor de esforço aparece junto à entrada. Ultra receb
 
 1. Mostrar o conteúdo escolhido e informar que ele será enviado para análise; oferecer confirmação e cancelamento.
 2. Exibir um indicador enquanto a análise estiver em andamento.
-3. Organizar o resultado como **afirmação → classificação → justificativa → fontes**. Usar rótulos textuais para sustentado, contradito, evidências mistas e inconclusivo.
-4. Separar os indícios de IA da verificação factual. Na web, apresentar a pontuação como estimativa heurística, com trechos e explicações. Exibir “Inconclusivo” sem indicador quando a pontuação estiver indisponível.
+3. Organizar o resultado como **afirmação → classificação e base → justificativa → fontes**. Usar rótulos textuais para a classificação e distinguir conclusões com fontes de avaliações por conhecimento do modelo.
+4. Separar os indícios de IA da verificação factual. Na web, apresentar a pontuação como estimativa heurística, com trechos e explicações. Usar rótulos distintos para amostra inconclusiva e falha técnica, ambos sem pontuação.
 5. Explicar erros, permissões negadas e ausência de evidências, indicando como voltar ou tentar novamente.
 
 Garantir navegação por teclado e toque, contraste adequado, nomes acessíveis para botões com ícone e respeito à preferência por movimento reduzido. Validar em telas pequenas e grandes antes da entrega.

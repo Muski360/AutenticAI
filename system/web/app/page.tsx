@@ -14,12 +14,14 @@ const votingExample = {
     {
       texto: "No Brasil, é obrigatório votar aos 16 anos.",
       classificacao: "contradita",
+      fundamentacao: "fontes",
       justificativa: "O TSE informa que o voto é facultativo para jovens de 16 e 17 anos.",
       fontes: [1],
     },
     {
       texto: "O voto é facultativo para quem tem mais de 70 anos.",
       classificacao: "sustentada",
+      fundamentacao: "fontes",
       justificativa: "O TSE inclui pessoas com mais de 70 anos entre os grupos para os quais o voto é facultativo.",
       fontes: [1],
     },
@@ -51,7 +53,7 @@ export default function Home() {
           <div className="frame hero-grid">
             <div className="hero-intro">
               <h1 id="hero-heading">Investigue o que <em>você lê.</em></h1>
-              <p>Envie um texto ou print e confira as fontes de cada afirmação.</p>
+              <p>Envie um texto ou print. Confira as justificativas e as fontes disponíveis.</p>
             </div>
             <section className="hero-access" aria-labelledby="access-heading">
               <div className="access-heading">

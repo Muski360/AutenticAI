@@ -1,6 +1,6 @@
 # Diagrama entidade-relacionamento — AutenticAI
 
-Este modelo reúne histórico, planos, reservas e consumo diário. A tabela de usuários pertence ao Supabase Auth, com acesso por Google ou e-mail e senha. [Migração do histórico](../system/backend/supabase/migrations/20261119000000_historico.sql) · [Migração de planos e cotas](../system/backend/supabase/migrations/20261203000000_planos_e_cotas.sql) · [Migração de configurações](../system/backend/supabase/migrations/20261203000100_configuracoes.sql) · [Migração de reservas](../system/backend/supabase/migrations/20261204000000_reservas_verificacao.sql)
+Este modelo reúne histórico, planos, reservas e consumo diário. A tabela de usuários pertence ao Supabase Auth, com acesso por Google ou e-mail e senha. [Migração do histórico](../system/backend/supabase/migrations/20261119000000_historico.sql) · [Migração de planos e cotas](../system/backend/supabase/migrations/20261203000000_planos_e_cotas.sql) · [Migração de configurações](../system/backend/supabase/migrations/20261203000100_configuracoes.sql) · [Migração de reservas](../system/backend/supabase/migrations/20261204000000_reservas_verificacao.sql) · [Migração de fundamentação factual](../system/backend/supabase/migrations/20261211000000_fundamentacao_factual.sql)
 
 ```mermaid
 erDiagram
@@ -56,6 +56,7 @@ erDiagram
         text texto
         text classificacao
         text justificativa
+        text fundamentacao
     }
     FONTES {
         uuid analise_id PK,FK
@@ -73,8 +74,8 @@ erDiagram
 ## Como ler o modelo
 
 - **Usuário:** identificado pelo ID de `auth.users` do Supabase. Um usuário pode realizar várias análises.
-- **Análise:** guarda o texto enviado ou extraído da imagem, os indícios de IA e a data. O campo opcional `analise_ia` contém pontuação heurística, conclusão e evidências. O campo textual `indicios_ia` preserva a compatibilidade com os clientes e registros anteriores.
-- **Afirmação:** registra o texto identificado, sua classificação e justificativa. Uma análise pode ter várias afirmações.
+- **Análise:** guarda o texto enviado ou extraído da imagem, os indícios de IA e a data. O campo opcional `analise_ia` contém estado, pontuação heurística, conclusão e evidências. O campo textual `indicios_ia` preserva o resumo para clientes e registros anteriores.
+- **Afirmação:** guarda o texto identificado, a classificação, a justificativa e a base da conclusão. A coluna `fundamentacao` aceita `fontes` ou `conhecimento_modelo` e pode ser nula em afirmações inconclusivas e registros anteriores.
 - **Fonte:** registra título e endereço de uma fonte retornada para a análise. Uma afirmação pode usar várias fontes, e uma fonte pode fundamentar várias afirmações da mesma análise; a tabela de ligação registra essas relações.
 
 As políticas do banco restringem o histórico ao dono. A exclusão de uma análise remove suas afirmações, fontes e vínculos. A chave composta vincula afirmações e fontes somente dentro da mesma análise.

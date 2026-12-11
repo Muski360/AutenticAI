@@ -1,6 +1,6 @@
 # AutenticAI
 
-O AutenticAI é um projeto acadêmico do SENAI que ajuda a investigar informações encontradas na internet. A Tavily pesquisa fontes, e a Groq analisa o conteúdo com base nos trechos encontrados.
+O AutenticAI é um projeto acadêmico do SENAI que ajuda a investigar informações encontradas na internet. A Tavily pesquisa fontes. Na Groq, o modelo analisa as afirmações com base nas fontes disponíveis e pode avaliar fatos consolidados pelo próprio conhecimento ou raciocínio.
 
 O [protótipo visual](prototype/README.md) demonstra os fluxos planejados. A [web](system/web/README.md), a [extensão Chrome](system/extension/README.md) e o [app Android](system/mobile/README.md) usam a mesma [API](system/backend/README.md). O fluxo de análise com Groq e Tavily foi validado na web local com login Google e histórico no Supabase. [Relatório de testes](docs/relatorios_testes/analise/groq_tavily.md)
 
@@ -16,7 +16,7 @@ A revisão de segurança do backend foi validada localmente. O Worker separa as 
 | **Extensão Chrome** | Texto da página ativa, quando o usuário solicitar. |
 | **Android — Flutter** | Texto digitado, print escolhido ou captura iniciada pelo botão flutuante com autorização do Android. |
 
-Antes de enviar, o usuário pode revisar o conteúdo. A análise mostra afirmações, justificativas e fontes disponíveis. Na web e no Android, o relatório também pode mostrar um **índice heurístico de indícios de IA**, com trechos e explicações. A avaliação de indícios pode ser inconclusiva. [Como o índice é calculado](docs/ARQUITETURA.md#resultado-e-níveis-de-análise)
+Antes de enviar, o usuário pode revisar o conteúdo. O relatório mostra afirmações e justificativas e identifica se a conclusão se baseia em fontes ou no conhecimento do modelo. Na web e no Android, também pode mostrar um **índice heurístico de indícios de IA**, com trechos e explicações. [Como interpretar o resultado](docs/ARQUITETURA.md#resultado-e-níveis-de-análise)
 
 ## Tecnologias
 
@@ -34,7 +34,7 @@ O projeto usa o nível **Light (Leve)**. O backend seleciona as afirmações cen
 
 A [arquitetura](docs/ARQUITETURA.md) descreve a organização do código. O [índice dos relatórios de testes](docs/relatorios_testes/README.md) reúne as validações do projeto por área.
 
-A revisão de metodologia e consumo foi verificada localmente. [Metodologia](docs/relatorios_testes/analise/metodologia_analise.md) · [Consumo da API](docs/relatorios_testes/backend/consumo_api.md)
+Os relatórios registram as entradas, o ambiente e os resultados das validações da análise e das cotas. [Metodologia](docs/relatorios_testes/analise/metodologia_analise.md) · [Consumo da API](docs/relatorios_testes/backend/consumo_api.md)
 
 Veja a [configuração do login por e-mail](system/backend/README.md#login-por-e-mail) e os [testes de login](docs/relatorios_testes/clientes/login.md).
 

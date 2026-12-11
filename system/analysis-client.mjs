@@ -19,8 +19,8 @@ export function historyTitleText(value) {
 export async function requestAnalysis(api, token, path, options = {}) {
   const headers = new Headers(options.headers);
   headers.set("authorization", `Bearer ${token}`);
-  // A análise de um print pode usar quatro chamadas externas antes de salvar.
-  const timeout = options.method === "POST" ? 135_000 : 25_000;
+  // O prazo da análise inclui os provedores e a reserva, gravação ou estorno.
+  const timeout = options.method === "POST" ? (path === "/analises" ? 175_000 : 135_000) : 25_000;
   const deadline = AbortSignal.timeout(timeout);
   const signal = options.signal ? AbortSignal.any([options.signal, deadline]) : deadline;
   const response = await fetch(new URL(path, api), {
@@ -48,6 +48,13 @@ export function analysisErrorMessage(error) {
     return "Não foi possível conectar à API. Verifique a conexão e tente novamente.";
   }
   return error instanceof Error ? error.message : "Não foi possível concluir esta ação.";
+}
+
+/** @param {unknown} value */
+export function claimBasisLabel(value) {
+  if (value === "fontes") return "Fundamentada em fontes";
+  if (value === "conhecimento_modelo") return "Conhecimento do modelo · sem confirmação externa";
+  return null;
 }
 
 /** @param {string} value */

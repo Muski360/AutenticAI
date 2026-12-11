@@ -10,6 +10,9 @@ const completion = content => Response.json({ choices: [
   { finish_reason: 'stop', message: { role: 'assistant', content: JSON.stringify(content) } },
 ] });
 const finding = (fonte, trecho, qualidade, relacao = 'apoia') => ({ fonte, trecho, qualidade, relacao });
+const assessment = (texto, justificativa, evidencias, avaliacao_interna = null) => ({
+  texto, justificativa, evidencias, avaliacao_interna,
+});
 
 test('pesquisa o fato sem o resultado em disputa e limita as buscas a dois assuntos', async t => {
   const intro = 'A autora descreve suas impressões da visita. '.repeat(20);
@@ -33,7 +36,7 @@ test('pesquisa o fato sem o resultado em disputa e limita as buscas a dois assun
     }
     const name = request.response_format.json_schema.name;
     const data = JSON.parse(request.messages[1].content);
-    if (name === 'analise_ia') return completion({ amostra_avaliavel: false, evidencias: [] });
+    if (name === 'analise_ia') return completion({ pontuacao: null, evidencias: [] });
     if (name === 'afirmacoes') {
       assert.equal(data.frases.join(' '), text.replace(/\s+/gu, ' '));
       return completion({ afirmacoes: [
@@ -44,7 +47,7 @@ test('pesquisa o fato sem o resultado em disputa e limita as buscas a dois assun
     }
     factInput = data;
     return completion({ afirmacoes: [
-      { texto: claim, justificativa: 'A data consta do relatório.', evidencias: [finding(1, evidenceText, 'primaria')] },
+      assessment(claim, 'A data consta do relatório.', [finding(1, evidenceText, 'primaria')]),
     ] });
   });
   const report = await analyze(env, { text });
@@ -55,6 +58,8 @@ test('pesquisa o fato sem o resultado em disputa e limita as buscas a dois assun
   assert.equal(factInput.evidencias[0].data, '2023-02-16');
   assert.ok(factInput.evidencias.some(item => item.dominio === 'arquivo-biblioteca.example'));
   assert.deepEqual(report.afirmacoes.map(item => item.classificacao), ['sustentada', 'inconclusiva']);
+  assert.equal(report.afirmacoes[0].fundamentacao, 'fontes');
+  assert.equal(report.afirmacoes[1].fundamentacao, undefined);
   assert.ok(report.afirmacoes[0].justificativa.includes(evidenceText));
 });
 
@@ -83,16 +88,19 @@ test('recupera a frase apontada sem pesquisar a paráfrase e trata seleções in
       assert.equal(request.query, second);
       return Response.json({ results: [] });
     }
+    if (request.response_format.json_schema.name === 'relatorio') {
+      return completion({ afirmacoes: [assessment(second, '', [])] });
+    }
     assert.equal(request.response_format.json_schema.name, 'afirmacoes');
     return completion({ afirmacoes: [{ frase, texto: 'Ela possui dois pisos.', grupo: 1, consulta: 'possui dois pisos' }] });
   });
   const { afirmacoes } = await analyze(env, { text: `${claim} ${second}` });
   assert.equal(afirmacoes[0].texto, second);
   assert.equal(afirmacoes[0].classificacao, 'inconclusiva');
-  assert.equal(mock.mock.callCount(), 2);
+  assert.equal(mock.mock.callCount(), 3);
   frase = 3;
   await assert.rejects(analyze(env, { text: `${claim} ${second}` }), { status: 502 });
-  assert.equal(mock.mock.callCount(), 3);
+  assert.equal(mock.mock.callCount(), 4);
 });
 
 test('aceita uma fonte forte e exige corroboração para cobertura secundária comum', async t => {
@@ -112,7 +120,7 @@ test('aceita uma fonte forte e exige corroboração para cobertura secundária c
     if (JSON.parse(body).response_format.json_schema.name === 'afirmacoes') {
       return completion({ afirmacoes: [{ frase: 1, texto: claim, grupo: 1, consulta: null }] });
     }
-    return completion({ afirmacoes: [{ texto: claim, justificativa: 'Os documentos registram a abertura.', evidencias: proofs }] });
+    return completion({ afirmacoes: [assessment(claim, 'Os documentos registram a abertura.', proofs)] });
   });
   const secondary = i => finding(i, texts[i - 1], 'secundaria');
   for (const [proposed, expected] of [
@@ -179,11 +187,8 @@ test('recupera a citação original com tipografia equivalente e lacunas verific
     if (JSON.parse(body).response_format.json_schema.name === 'afirmacoes') {
       return completion({ afirmacoes: [{ frase: 1, texto: claim, grupo: 1, consulta: null }] });
     }
-    return completion({ afirmacoes: [{
-      texto: claim,
-      justificativa: 'A ata diz “fundação em julho”.',
-      evidencias: [finding(1, excerpt, 'secundaria_forte')],
-    }] });
+    return completion({ afirmacoes: [assessment(claim, 'A ata diz “fundação em julho”.',
+      [finding(1, excerpt, 'secundaria_forte')])] });
   });
   const anchored = (await analyze(env, { text: claim })).afirmacoes[0];
   assert.equal(anchored.classificacao, 'sustentada');
@@ -209,11 +214,16 @@ test('recupera a citação original com tipografia equivalente e lacunas verific
 
 test('distingue busca vazia de falha na recuperação das fontes', async t => {
   let unavailable = false;
-  t.mock.method(globalThis, 'fetch', async (url, { body }) => {
+  const mock = t.mock.method(globalThis, 'fetch', async (url, { body }) => {
     if (new URL(url).hostname === 'api.tavily.com') {
       return unavailable ? new Response(null, { status: 503 }) : Response.json({ results: [] });
     }
-    assert.equal(JSON.parse(body).response_format.json_schema.name, 'afirmacoes');
+    const request = JSON.parse(body);
+    if (request.response_format.json_schema.name === 'relatorio') {
+      assert.deepEqual(JSON.parse(request.messages[1].content).evidencias, []);
+      return completion({ afirmacoes: [assessment(claim, '', [])] });
+    }
+    assert.equal(request.response_format.json_schema.name, 'afirmacoes');
     return completion({ afirmacoes: [{ frase: 1, texto: claim, grupo: 1, consulta: null }] });
   });
   const empty = await analyze(env, { text: claim });
@@ -221,6 +231,52 @@ test('distingue busca vazia de falha na recuperação das fontes', async t => {
   assert.equal(empty.afirmacoes[0].texto, claim);
   assert.equal(empty.afirmacoes[0].classificacao, 'inconclusiva');
   assert.match(empty.limitacao, /não retornou fontes/);
+  assert.equal(mock.mock.callCount(), 3);
   unavailable = true;
   await assert.rejects(analyze(env, { text: claim }), /A Tavily não conseguiu pesquisar fontes/);
+  assert.equal(mock.mock.callCount(), 5);
+});
+
+test('usa conhecimento consolidado sem atribuir fontes e prioriza evidência externa válida', async t => {
+  const ottawa = 'Ottawa é a capital do Canadá.';
+  const irrelevant = 'O Canal Rideau recebe turistas.';
+  const external = 'A capital do Canadá é Ottawa.';
+  let sources = [];
+  let proofs = [];
+  let internal = { classificacao: 'sustentada', justificativa: 'Ottawa é a capital federal canadense.' };
+  t.mock.method(globalThis, 'fetch', async (url, { body }) => {
+    if (new URL(url).hostname === 'api.tavily.com') return Response.json({ results: sources });
+    if (JSON.parse(body).response_format.json_schema.name === 'afirmacoes') {
+      return completion({ afirmacoes: [{ frase: 1, texto: null, grupo: 1, consulta: null }] });
+    }
+    return completion({ afirmacoes: [assessment(ottawa, '', proofs, internal)] });
+  });
+  const firstClaim = async () => (await analyze(env, { text: ottawa })).afirmacoes[0];
+  const assessed = await firstClaim();
+  assert.deepEqual(assessed, {
+    texto: ottawa, classificacao: 'sustentada', fontes: [],
+    justificativa: internal.justificativa, fundamentacao: 'conhecimento_modelo',
+  });
+
+  sources = [{ url: 'https://fonte.example/', content: irrelevant }];
+  proofs = [finding(1, irrelevant, 'secundaria_forte', 'insuficiente')];
+  assert.deepEqual(await firstClaim(), assessed);
+
+  for (const text of ['“Citação inventada”.', 'Veja https://inventada.example/', env.GROQ_API_KEY]) {
+    internal = { ...internal, justificativa: text };
+    assert.equal((await firstClaim()).classificacao, 'inconclusiva');
+  }
+
+  sources = [
+    { url: 'https://fonte.example/', content: external },
+    { url: 'https://turismo.example/', content: irrelevant },
+  ];
+  internal = { classificacao: 'contradita', justificativa: 'O modelo atribuiu a capital a outra cidade.' };
+  proofs = [finding(1, external, 'secundaria')];
+  assert.equal((await firstClaim()).classificacao, 'inconclusiva');
+  proofs = [finding(1, external, 'primaria'), finding(2, irrelevant, 'secundaria_forte', 'insuficiente')];
+  const verified = await firstClaim();
+  assert.equal(verified.classificacao, 'sustentada');
+  assert.equal(verified.fundamentacao, 'fontes');
+  assert.deepEqual(verified.fontes, [1]);
 });

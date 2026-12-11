@@ -1,4 +1,4 @@
-import { sourceUrl } from "../../../analysis-client.mjs";
+import { claimBasisLabel, sourceUrl } from "../../../analysis-client.mjs";
 import { Icon } from "./brand";
 
 const classifications = {
@@ -22,6 +22,7 @@ const criteria = {
 };
 
 type AiAssessment = {
+  status?: "avaliada" | "inconclusiva" | "indisponivel";
   pontuacao: number | null;
   conclusao: string;
   evidencias: { criterio: keyof typeof criteria; sinal: "ia" | "humano"; trecho: string; explicacao: string }[];
@@ -29,7 +30,13 @@ type AiAssessment = {
 
 export type ReportData = {
   texto_analisado?: string;
-  afirmacoes: { texto: string; classificacao: Classification; justificativa: string; fontes: number[] }[];
+  afirmacoes: {
+    texto: string;
+    classificacao: Classification;
+    fundamentacao?: "fontes" | "conhecimento_modelo" | null;
+    justificativa: string;
+    fontes: number[];
+  }[];
   fontes: { titulo: string; url: string }[];
   indicios_ia?: string | null;
   analise_ia?: AiAssessment | null;
@@ -49,7 +56,7 @@ function AiSignals({ assessment, legacy, Heading }: {
   if (!assessment && legacy === undefined) return null;
   const score = assessment?.pontuacao;
   const evidence = assessment?.evidencias ?? [];
-  const aiCount = evidence.filter(item => item.sinal === "ia").length;
+  const unavailable = assessment?.status === "indisponivel";
   const EvidenceHeading = Heading === "h2" ? "h3" : "h4";
   return (
     <section className="ai-note" aria-labelledby="report-ai-heading">
@@ -60,14 +67,15 @@ function AiSignals({ assessment, legacy, Heading }: {
             <span className="ai-score-value" aria-hidden="true">{score}%</span>
             <div className="ai-score-scale">
               <meter min={0} max={100} value={score} aria-label="Pontuação heurística de indícios de IA" aria-valuetext={`${score}%`} />
-              <p>{aiCount} de {evidence.length} critérios com evidência apontaram indícios de IA.</p>
+              <p>Pontuação heurística</p>
             </div>
           </div>
         )}
-        <p className={assessment ? "ai-conclusion" : undefined}>
+        {unavailable && <p className="ai-conclusion">Falha técnica na avaliação de indícios</p>}
+        <p className={assessment && !unavailable ? "ai-conclusion" : undefined}>
           {assessment?.conclusao ?? (legacy || "Este relatório não registra indícios de IA.")}
         </p>
-        <p className="field-note">{assessment ? "Estimativa heurística. Indícios não comprovam autoria." : "Indícios não confirmam autoria."}</p>
+        {!unavailable && <p className="field-note">Indícios não comprovam autoria.</p>}
       </div>
       {evidence.length > 0 && (
         <div className="ai-evidence">
@@ -78,8 +86,8 @@ function AiSignals({ assessment, legacy, Heading }: {
               <section className="ai-evidence-group" key={signal}>
                 <EvidenceHeading>{signal === "ia" ? "Indícios de geração por IA" : "Traços compatíveis com escrita humana"}</EvidenceHeading>
                 <ul role="list">
-                  {items.map(item => (
-                    <li key={item.criterio}>
+                  {items.map((item, index) => (
+                    <li key={index}>
                       <strong>{criteria[item.criterio]}</strong>
                       <blockquote>“{item.trecho}”</blockquote>
                       <p>{item.explicacao}</p>
@@ -132,7 +140,7 @@ export function ReportBody({ report, quickLinks = false, showTranscript = true }
       {report.limitacao && <p className="report-limit"><strong>Limites da análise</strong>{report.limitacao}</p>}
       <div className="report-layout">
         <section aria-labelledby="report-claims-heading">
-          <Heading className="report-heading" id="report-claims-heading" tabIndex={quickLinks ? -1 : undefined}>Afirmações verificadas</Heading>
+          <Heading className="report-heading" id="report-claims-heading" tabIndex={quickLinks ? -1 : undefined}>Afirmações analisadas</Heading>
           {report.afirmacoes.length === 0 ? (
             <p className="report-empty">Nenhuma afirmação verificável foi identificada.</p>
           ) : (
@@ -147,7 +155,7 @@ export function ReportBody({ report, quickLinks = false, showTranscript = true }
                     </header>
                     <div className="claim-body">
                       <div className="claim-reason">
-                        <strong>Justificativa</strong>
+                        <strong>{claimBasisLabel(claim.fundamentacao) ?? "Justificativa"}</strong>
                         <p>{claim.justificativa}</p>
                       </div>
                       {references.length > 0 && (

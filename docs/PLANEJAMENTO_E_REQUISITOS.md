@@ -13,16 +13,16 @@ Verificar informações encontradas na internet pode exigir tempo e consultas a 
 | RF03 | Solicitar a análise do texto da página ativa pela extensão Chrome. |
 | RF04 | Usar um botão flutuante no Android para iniciar a captura, após as permissões necessárias. |
 | RF05 | Revisar e confirmar o conteúdo antes de enviá-lo para análise, com opção de envio direto de texto ou print escolhido na web e no Android. |
-| RF06 | Priorizar afirmações de todo o conteúdo, pesquisar fontes com a Tavily e apresentar conclusões e justificativas vinculadas às evidências conferidas. |
+| RF06 | Priorizar afirmações de todo o conteúdo, pesquisar fontes com a Tavily e indicar se a conclusão se apoia em evidências externas conferidas ou no conhecimento e raciocínio do modelo. |
 | RF07 | Apresentar indícios de IA separadamente. Na web e no Android, incluir conclusão, trechos, explicações, possíveis sinais de escrita humana e pontuação heurística quando houver evidências suficientes. |
 | RF08 | Consultar e excluir as próprias análises no histórico. |
-| RF09 | Informar processamento, falha, falta de evidências e permissões negadas. |
+| RF09 | Informar processamento, inconclusão, indisponibilidade técnica e permissões negadas. |
 | RF10 | Comparar os planos e apresentar o plano atual da conta. |
 | RF11 | Selecionar esforço na web e no Android, com acesso aos níveis demonstrativos conforme o plano. |
 | RF12 | Demonstrar a ativação do Plus por PIX para uma conta autenticada quando o modo demonstrativo estiver habilitado. |
 | RF13 | Alterar o nome e a preferência de confirmação, consultar conta, faturamento demonstrativo e utilização na web e no Android. |
 
-Quando possível, classificar afirmações como **sustentadas, contraditas, com evidências mistas ou inconclusivas**. A ausência de fontes não prova que uma afirmação seja falsa. Os indícios de IA também podem estar errados e não determinam a veracidade do conteúdo.
+Classificar afirmações como **sustentadas, contraditas, com evidências mistas ou inconclusivas**. Dar prioridade às evidências externas confiáveis em caso de divergência e exigir fundamentação externa para alegações recentes, controversas, específicas, médicas, jurídicas ou sujeitas a mudanças. A pontuação de indícios de IA estima características da escrita e indica o que foi observado nos trechos apresentados.
 
 ## Requisitos não funcionais
 

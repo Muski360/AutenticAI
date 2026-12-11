@@ -21,7 +21,16 @@ declare
   terceira uuid := gen_random_uuid();
   expirada uuid := gen_random_uuid();
   salva uuid;
-  relatorio jsonb := '{"texto_analisado":"Teste local","afirmacoes":[],"fontes":[]}';
+  relatorio jsonb := '{
+    "texto_analisado":"Teste local",
+    "analise_ia":{"status":"indisponivel","pontuacao":null,"conclusao":"Avaliação indisponível.","evidencias":[]},
+    "afirmacoes":[
+      {"texto":"Primeira","classificacao":"sustentada","justificativa":"Trecho da fonte.","fundamentacao":"fontes","fontes":[1]},
+      {"texto":"Segunda","classificacao":"contradita","justificativa":"Resultado do cálculo.","fundamentacao":"conhecimento_modelo","fontes":[]},
+      {"texto":"Legado","classificacao":"sustentada","justificativa":"Resultado anterior.","fontes":[1]}
+    ],
+    "fontes":[{"titulo":"Fonte de teste","url":"https://example.org/"}]
+  }';
   hoje date := (clock_timestamp() at time zone 'America/Sao_Paulo')::date;
 begin
   insert into auth.users (id) values (gratuita), (vizinha), (plus);
@@ -78,6 +87,11 @@ begin
   salva := public.salvar_analise(relatorio, segunda);
   assert salva = public.salvar_analise(relatorio, segunda);
   assert (select count(*) from public.analises where usuario_id = gratuita) = 1;
+  assert (select analise_ia->>'status' from public.analises where id = salva) = 'indisponivel';
+  assert (select array_agg(fundamentacao order by ordem) from public.afirmacoes where analise_id = salva)
+    is not distinct from array['fontes', 'conhecimento_modelo', null];
+  assert (select array_agg(afirmacao_ordem order by afirmacao_ordem) from public.afirmacao_fontes where analise_id = salva)
+    is not distinct from array[1, 3];
   delete from public.analises where id = salva;
   assert public.consultar_utilizacao()->>'hoje' = '1';
   reset role;

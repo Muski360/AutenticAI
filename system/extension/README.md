@@ -2,6 +2,8 @@
 
 Extensão em Manifest V3 para entrar com Google ou e-mail e senha, analisar o texto da aba ativa e consultar o histórico.
 
+O relatório identifica conclusões fundamentadas em fontes e avaliações por conhecimento do modelo. O painel também mostra o resumo dos indícios de IA. [Contrato da API](../backend/README.md#verificação-factual)
+
 No painel autenticado, **Ativar Plus no site** abre o checkout do AutenticAI em uma nova aba. Entre no site com a mesma conta usada na extensão para aplicar o upgrade à conta certa. [Checkout web](../web/README.md)
 
 1. Prepare a [configuração compartilhada](../backend/README.md#configuração). Em `system/extension/`, execute `npm ci` e `npm run build`. Repita o build e recarregue a extensão após mudar o endereço da API.

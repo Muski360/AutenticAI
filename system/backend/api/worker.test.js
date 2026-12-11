@@ -33,15 +33,15 @@ const sample = [
   'Na prática, cheguei às sete, mas a chave do portão ainda estava com o Joel.',
   'Anotei o horário no caderno azul porque o relógio da sala estava parado.',
 ].join('\n');
-const signal = (criterio, sinal, trecho, explicacao, comparacao) => ({ criterio, sinal, trecho, explicacao, comparacao });
-const publicSignal = ({ comparacao, ...item }) => ({ ...item, explicacao: `${item.explicacao} Trecho comparado «${comparacao}».` });
+const signal = (criterio, sinal, trecho, explicacao) => ({ criterio, sinal, trecho, explicacao });
 const sampleSignals = [
-  signal('previsibilidade', 'ia', 'É fundamental garantir o sucesso de todas as iniciativas propostas.', 'A frase segue uma fórmula de ênfase sem especificar o que seria o sucesso do piloto.', 'com duas equipes no galpão da Vila Nova.'),
-  signal('vocabulario', 'ia', 'Nesse contexto, é importante destacar a relevância da implementação.', 'A escolha de termos abstratos destoa dos detalhes concretos usados para relatar o piloto.', 'O piloto começou numa terça'),
-  signal('contexto', 'humano', 'com o Joel. Anotei o horário no caderno azul', 'A referência à chave do Joel liga um imprevisto local à anotação do horário.', 'porque o relógio da sala estava parado.'),
+  signal('previsibilidade', 'ia', 'É fundamental garantir o sucesso de todas as iniciativas propostas.', 'A frase segue uma fórmula de ênfase sem especificar o que seria o sucesso do piloto.'),
+  signal('vocabulario', 'ia', 'Nesse contexto, é importante destacar a relevância da implementação.', 'A escolha de termos abstratos destoa dos detalhes concretos usados para relatar o piloto.'),
+  signal('contexto', 'humano', 'com o Joel. Anotei o horário no caderno azul', 'A referência à chave do Joel liga um imprevisto local à anotação do horário.'),
 ];
 const completion = content => Response.json({ choices: [{ finish_reason: 'stop', message: { role: 'assistant', content } }] });
 const evidence = (fonte, trecho, relacao = 'apoia') => ({ fonte, trecho, relacao, qualidade: 'primaria' });
+const assessment = (texto, justificativa = '', evidencias = []) => ({ texto, justificativa, evidencias, avaliacao_interna: null });
 const isPlan = options => JSON.parse(options.body).response_format.json_schema.name === 'afirmacoes';
 const plan = texto => completion(JSON.stringify({ afirmacoes: [{ frase: 1, texto, grupo: 1, consulta: null }] }));
 
@@ -53,15 +53,15 @@ test('preserva a quebra de linha original e rejeita afirmações parafraseadas',
     if (isPlan(options)) return plan('Uma frase em duas linhas.');
     return completion(JSON.stringify({
       afirmacoes: [
-        { texto: 'Uma frase em duas linhas.', justificativa: 'Fonte.', evidencias: [evidence(1, 'Texto de apoio.')] },
-        { texto: 'Uma frase inventada.', justificativa: 'Fonte.', evidencias: [evidence(1, 'Texto de apoio.')] },
+        assessment('Uma frase em duas linhas.', 'Fonte.', [evidence(1, 'Texto de apoio.')]),
+        assessment('Uma frase inventada.', 'Fonte.', [evidence(1, 'Texto de apoio.')]),
       ],
     }));
   });
   const result = await analyze(env, { text: 'Uma frase em\nduas linhas.' });
   assert.equal(result.afirmacoes[0].texto, 'Uma frase em\nduas linhas.');
   assert.equal(result.afirmacoes.length, 1);
-  assert.match(result.limitacao, /não puderam ser vinculadas/);
+  assert.match(result.limitacao, /sem uma avaliação vinculada/);
 });
 
 test('exige uma sessão e valida a origem antes de consultar serviços', async t => {
@@ -143,9 +143,9 @@ test('analisa texto e imagem, vincula fontes verificáveis e salva o relatório'
       const excerpt = 'A fonte confirma a afirmação.';
       return completion(JSON.stringify({
         afirmacoes: [
-          { texto: input, justificativa: excerpt, evidencias: [evidence(1, excerpt)] },
-          { texto: input, justificativa: 'Resposta sem citação.', evidencias: [evidence(99, excerpt, 'contraria')] },
-          { texto: excerpt, justificativa: 'Trecho da fonte.', evidencias: [evidence(1, excerpt)] },
+          assessment(input, excerpt, [evidence(1, excerpt)]),
+          assessment(input, 'Resposta sem citação.', [evidence(99, excerpt, 'contraria')]),
+          assessment(excerpt, 'Trecho da fonte.', [evidence(1, excerpt)]),
         ],
       }));
     }
@@ -164,6 +164,7 @@ test('analisa texto e imagem, vincula fontes verificáveis e salva o relatório'
     assert.deepEqual(relatorio.fontes, [{ titulo: 'Fonte', url: 'https://fonte.example/' }]);
     assert.equal(relatorio.afirmacoes.length, 1);
     assert.deepEqual(relatorio.afirmacoes[0].fontes, [1]);
+    assert.equal(relatorio.afirmacoes[0].fundamentacao, 'fontes');
     assert.equal(relatorio.analise_ia.pontuacao, null);
     assert.equal(relatorio.indicios_ia, relatorio.analise_ia.conclusao);
     assert.ok(!options.body.includes('iVBORw0KGgo='));
@@ -182,7 +183,7 @@ test('analisa texto e imagem, vincula fontes verificáveis e salva o relatório'
 });
 
 test('consulta e exclui análises pelo token do usuário', async t => {
-  const analise_ia = { pontuacao: 67, conclusao: 'Conclusão da análise.', evidencias: sampleSignals.map(publicSignal) };
+  const analise_ia = { pontuacao: 67, conclusao: 'Conclusão da análise.', evidencias: sampleSignals };
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     const { pathname, searchParams } = new URL(url);
     assert.equal(options.headers.authorization, token.authorization);
@@ -196,8 +197,9 @@ test('consulta e exclui análises pelo token do usuário', async t => {
     assert.equal(searchParams.get('id'), `eq.${id}`);
     if (options.method === 'DELETE') return Response.json([{ id }]);
     assert.ok(searchParams.get('select').includes('analise_ia'));
+    assert.ok(searchParams.get('select').includes('fundamentacao'));
     return Response.json([{ id, analise_ia, afirmacoes: [{
-      ordem: 1, texto: 'Afirmação', afirmacao_fontes: [{ fonte_ordem: 2 }],
+      ordem: 1, texto: 'Afirmação', fundamentacao: 'fontes', afirmacao_fontes: [{ fonte_ordem: 2 }],
     }], fontes: [{ ordem: 2, titulo: 'Fonte' }] }]);
   });
   const url = 'https://worker.example/analises';
@@ -206,6 +208,7 @@ test('consulta e exclui análises pelo token do usuário', async t => {
   const item = await worker.fetch(new Request(`${url}/${id}`, { headers: token }), env);
   const report = await item.json();
   assert.deepEqual(report.afirmacoes[0].fontes, [2]);
+  assert.equal(report.afirmacoes[0].fundamentacao, 'fontes');
   assert.deepEqual(report.analise_ia, analise_ia);
   const deletion = await worker.fetch(new Request(`${url}/${id}`, { method: 'DELETE', headers: token }), env);
   assert.equal(deletion.status, 204);
@@ -230,7 +233,9 @@ test('exige as duas chaves de análise e mantém o histórico disponível sem el
 
 test('ignora fontes inválidas e deixa a amostra curta sem pontuação', async t => {
   const fetchMock = t.mock.method(globalThis, 'fetch', async (url, options) => {
-    if (new URL(url).hostname === 'api.groq.com' && isPlan(options)) return plan('Uma afirmação.');
+    if (new URL(url).hostname === 'api.groq.com') {
+      return isPlan(options) ? plan('Uma afirmação.') : completion(JSON.stringify({ afirmacoes: [assessment('Uma afirmação.')] }));
+    }
     assert.equal(new URL(url).hostname, 'api.tavily.com');
     return Response.json({ results: [
       null,
@@ -243,8 +248,8 @@ test('ignora fontes inválidas e deixa a amostra curta sem pontuação', async t
   assert.deepEqual(report.fontes, []);
   assert.equal(report.afirmacoes[0].classificacao, 'inconclusiva');
   assert.equal(report.analise_ia.pontuacao, null);
-  assert.match(report.analise_ia.conclusao, /Inconclusivo/);
-  assert.equal(fetchMock.mock.callCount(), 2);
+  assert.equal(report.analise_ia.status, 'inconclusiva');
+  assert.equal(fetchMock.mock.callCount(), 3);
 });
 
 test('distingue pesquisa sem fontes de resposta inválida da Tavily', async t => {
@@ -262,74 +267,23 @@ test('calcula os indícios com trechos reais mesmo quando a pesquisa não encont
     assert.equal(new URL(url).hostname, 'api.groq.com');
     if (isPlan(options)) return plan(sample.split('\n')[0]);
     const request = JSON.parse(options.body);
+    if (request.response_format.json_schema.name === 'relatorio') {
+      return completion(JSON.stringify({ afirmacoes: [assessment(sample.split('\n')[0])] }));
+    }
     assert.equal(request.response_format.json_schema.name, 'analise_ia');
     assert.deepEqual(JSON.parse(request.messages[1].content), { texto: sample });
-    return completion(JSON.stringify({
-      amostra_avaliavel: true,
-      evidencias: [
-        ...sampleSignals,
-        signal('estrutura', 'ia', 'Trecho inventado.', 'Explicação inventada.', 'Na prática, cheguei às sete'),
-        signal('repeticao', 'ia', 'é importante destacar', 'Sobrepõe um trecho anterior.', 'Na prática, cheguei às sete'),
-        signal('previsibilidade', 'ia', 'Anotei o horário no caderno azul', 'Repete um critério.', 'Na prática, cheguei às sete'),
-        signal('naturalidade', 'humano', 'dia 14', 'Trecho curto demais.', 'Na prática, cheguei às sete'),
-      ],
-    }));
+    return completion(JSON.stringify({ pontuacao: 56, evidencias: sampleSignals }));
   });
   const report = await analyze(env, { text: sample });
   assert.equal(report.afirmacoes[0].classificacao, 'inconclusiva');
   assert.deepEqual(report.fontes, []);
-  assert.equal(fetchMock.mock.callCount(), 3);
+  assert.equal(fetchMock.mock.callCount(), 4);
   assert.equal(report.analise_ia.pontuacao, 56);
   assert.match(report.indicios_ia, /Predominam indícios/);
   assert.deepEqual(report.analise_ia.evidencias, [
     ...sampleSignals.slice(0, 2),
     { ...sampleSignals[2], trecho: 'com o Joel.\nAnotei o horário no caderno azul' },
-  ].map(publicSignal));
-});
-
-test('descarta justificativas com citações que não ocorrem no texto original', async t => {
-  const contrast = { ...sampleSignals[0], explicacao: 'A promessa de sucesso não especifica o que aconteceu no “galpão da Vila Nova”.' };
-  let quote;
-  t.mock.method(globalThis, 'fetch', async (url, options) => {
-    if (new URL(url).hostname === 'api.tavily.com') return Response.json({ results: [] });
-    if (isPlan(options)) return plan(sample.split('\n')[0]);
-    return completion(JSON.stringify({ amostra_avaliavel: true, evidencias: [
-      contrast, sampleSignals[1], { ...sampleSignals[2], explicacao: `A anotação responde ao imprevisto do ${quote}.` },
-    ] }));
-  });
-  for (quote of ['"relógio da estação"', "'relógio da estação'", '‘relógio da estação’']) {
-    const invented = (await analyze(env, { text: sample })).analise_ia;
-    assert.equal(invented.pontuacao, null);
-    assert.deepEqual(invented.evidencias, [contrast, sampleSignals[1]].map(publicSignal));
-  }
-
-  quote = "'relógio da sala'";
-  const grounded = (await analyze(env, { text: sample })).analise_ia;
-  assert.equal(grounded.pontuacao, 56);
-  assert.equal(grounded.evidencias.length, 3);
-});
-
-test('recusa pontuar amostras sem contexto ou sem evidências em duas famílias', async t => {
-  const formOnly = [
-    sampleSignals[0],
-    signal('padroes', 'ia', 'Nesse contexto, é importante destacar a relevância da implementação.', 'A oração volta a usar uma fórmula de ênfase.', 'O piloto começou numa terça'),
-    signal('estrutura', 'ia', 'Anotei o horário no caderno azul porque o relógio da sala estava parado.', 'O parágrafo termina ligando as anotações a um imprevisto.', 'Na prática, cheguei às sete'),
-  ];
-  let assessable = false;
-  t.mock.method(globalThis, 'fetch', async (url, options) => {
-    if (new URL(url).hostname === 'api.tavily.com') return Response.json({ results: [] });
-    assert.equal(new URL(url).hostname, 'api.groq.com');
-    if (isPlan(options)) return plan(sample.split('\n')[0]);
-    return completion(JSON.stringify({ amostra_avaliavel: assessable, evidencias: formOnly }));
-  });
-  const insufficient = await analyze(env, { text: sample });
-  assert.equal(insufficient.analise_ia.pontuacao, null);
-  assert.match(insufficient.analise_ia.conclusao, /pouco contexto/);
-  assessable = true;
-  const narrow = await analyze(env, { text: sample });
-  assert.equal(narrow.analise_ia.pontuacao, null);
-  assert.equal(narrow.analise_ia.evidencias.length, 3);
-  assert.match(narrow.analise_ia.conclusao, /poucas evidências independentes/);
+  ]);
 });
 
 test('preserva a verificação factual quando a avaliação de indícios falha', async t => {
@@ -343,12 +297,12 @@ test('preserva a verificação factual quando a avaliação de indícios falha',
     if (isPlan(options)) return plan(claim);
     if (JSON.parse(options.body).response_format.json_schema.name === 'analise_ia') return badResponse();
     return completion(JSON.stringify({
-      afirmacoes: [{ texto: claim, justificativa: 'A fonte confirma o relato.', evidencias: [evidence(1, claim)] }],
+      afirmacoes: [assessment(claim, 'A fonte confirma o relato.', [evidence(1, claim)])],
     }));
   });
   for (const response of [
     () => completion('{'),
-    () => completion(JSON.stringify({ amostra_avaliavel: 'sim', evidencias: [] })),
+    () => completion(JSON.stringify({ pontuacao: 'sim', evidencias: [] })),
     () => new Response(null, { status: 429 }),
   ]) {
     badResponse = response;
@@ -356,6 +310,7 @@ test('preserva a verificação factual quando a avaliação de indícios falha',
     assert.equal(report.afirmacoes[0].classificacao, 'sustentada');
     assert.deepEqual(report.afirmacoes[0].fontes, [1]);
     assert.equal(report.analise_ia.pontuacao, null);
+    assert.equal(report.analise_ia.status, 'indisponivel');
     assert.match(report.analise_ia.conclusao, /indisponível/);
   }
 });

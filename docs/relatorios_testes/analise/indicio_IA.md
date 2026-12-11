@@ -1,5 +1,7 @@
 # Testes de indícios de IA
 
+A rodada de 11/12/2026 mede a cobertura e a estabilidade do índice global com esforço alto. [Rodada com esforço alto](metodologia_analise.md#rodada-com-esforço-alto)
+
 A validação posterior de comparações no caso James Webb está em outro relatório. [Testes de extração factual](extracao_factual.md)
 
 Executados em 03/12/2026 com `openai/gpt-oss-120b` na Groq, temperatura 0 e esforço de raciocínio baixo. Foi usada a função de análise local do backend, com chamadas reais ao modelo e resposta vazia simulada para a pesquisa factual. As amostras foram enviadas como texto, sem rótulo de autoria. [Amostras e procedência](indicio_IA_amostras.json)

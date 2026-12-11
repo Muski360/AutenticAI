@@ -4,7 +4,7 @@ import { InputError, readInput } from './input.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SUMMARY = 'id,criada_em,texto_analisado,indicios_ia,limitacao';
-const DETAILS = SUMMARY + ',analise_ia,afirmacoes(ordem,texto,classificacao,justificativa,afirmacao_fontes(fonte_ordem)),fontes(ordem,titulo,url)';
+const DETAILS = SUMMARY + ',analise_ia,afirmacoes(ordem,texto,classificacao,justificativa,fundamentacao,afirmacao_fontes(fonte_ordem)),fontes(ordem,titulo,url)';
 const LOGIN_PROVIDERS = ['google', 'email'];
 const EFFORTS = ['leve', 'medio', 'alto', 'ultra'];
 const DAILY_LIMIT = 3;
