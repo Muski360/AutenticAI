@@ -1,6 +1,6 @@
 # Relatórios de testes do AutenticAI
 
-Na rodada com esforço alto (`high`), a verificação factual sustentou um cálculo sem fonte pertinente e indicou que a conclusão veio do conhecimento do modelo. No reteste sobre Sydney, citou uma fonte que identifica Canberra como capital da Austrália. Nos indícios de IA, 0 de 5 análises elegíveis exibiram índice. As rodadas também usaram instruções, amostras e condições de execução diferentes. [Resultados de low e high](analise/metodologia_analise.md)
+Em 14/12/2026, o Leve concluiu a análise em produção em 5,5 segundos. No Médio, duas verificações factuais excederam o prazo durante os testes. [Resultados e limites da rodada](analise/groq_tavily.md#esforços-leve-e-médio)
 
 | Área | Relatórios |
 | --- | --- |

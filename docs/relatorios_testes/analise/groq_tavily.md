@@ -2,6 +2,16 @@
 
 ## Esforços Leve e Médio
 
+### Versão publicada em 14/12/2026
+
+- **Leve.** A análise em produção levou 5,5 segundos. Com fontes, sustentou que Brasília é a capital do Brasil e contradisse que Sydney é a capital da Austrália. O índice de indícios de IA foi 45 de 100.
+- **Groq.** Depois do ajuste, o maior consumo medido nos testes locais foi de 7.183 tokens em 60 segundos. A cota é de 8.000.
+- **Médio.** Das cinco chamadas ao Gemini, três terminaram e duas verificações factuais expiraram em 105 segundos. O novo prazo de 130 segundos ainda não foi testado com o serviço real.
+
+Veja a [configuração atual](../../ARQUITETURA.md#esforço-e-limites-por-etapa). Os testes abaixo registram versões anteriores.
+
+### Rodada de 11/12/2026
+
 A validação de 11/12/2026 usou o Worker local com provedores reais e sessão, plano e histórico simulados. As verificações com mocks cobriram `400` de geração, `413` de orçamento, `429` sem repetição automática e estorno antes de salvar. [Testes da API](../backend/api.md)
 
 ### Leve com GPT-OSS-120B

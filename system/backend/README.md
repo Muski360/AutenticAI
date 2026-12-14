@@ -15,7 +15,13 @@ O `system/backend/.env` fornece a configuração local para a API e os clientes.
 
 Com o Worker local em execução, use `npm run smoke` em outro terminal. O comando verifica saúde, CORS, rejeição de sessão ausente ou inválida e conexão com o Supabase. Ele também informa se os provedores Google e e-mail estão habilitados. [Relatórios de login](../../docs/relatorios_testes/clientes/login.md) · [Análise com Groq e Tavily](../../docs/relatorios_testes/analise/groq_tavily.md)
 
-O **Leve** usa Groq (`openai/gpt-oss-120b`) com esforço `low` na seleção de afirmações e nos indícios de IA e `medium` na checagem factual. O **Médio** usa `gemini-3.8-flash` com `low` na seleção e `high` nos indícios e na checagem factual. Prints dos dois níveis usam `qwen/qwen3.8-27b` na Groq para transcrição. [Groq GPT-OSS 120B](https://console.groq.com/docs/model/openai/gpt-oss-120b) · [Gemini 3.8 Flash](https://aistudio.google.com/docs/models/gemini-3.8-flash)
+### Modelos e limites
+
+- **Leve** usa [Groq GPT-OSS 120B](https://console.groq.com/docs/model/openai/gpt-oss-120b). O esforço é `medium` na verificação factual e `low` na seleção de afirmações e nos indícios de IA.
+- **Médio** usa [Gemini 3.8 Flash](https://aistudio.google.com/docs/models/gemini-3.8-flash) com esforço `low` nas três etapas. Se o Gemini demorar demais, a API sugere tentar o Leve.
+- **Prints** passam pela Groq (`qwen/qwen3.8-27b`) para transcrição nos dois níveis.
+
+Para respeitar a cota de **8.000 tokens por minuto** da Groq, o Worker pode aguardar antes da próxima chamada. Veja os [limites de tokens e tempo por etapa](../../docs/ARQUITETURA.md#esforço-e-limites-por-etapa).
 
 O fluxo pula a pesquisa e a verificação factual se nenhum fato for selecionado. A verificação factual roda quando a busca termina sem fontes. Textos com pelo menos 25 palavras passam pelos indícios após a checagem no Leve e em paralelo no Médio. Cada análise usa até duas buscas básicas distintas, de um crédito cada. [Créditos da Tavily](https://docs.tavily.com/documentation/api-credits)
 

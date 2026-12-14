@@ -49,7 +49,21 @@ O cadastro por e-mail envia um código de confirmação pelo Supabase. A pessoa 
 
 A busca prioriza os assuntos selecionados, e o conteúdo pode ter outras afirmações sem cobertura. Uma fonte primária pertinente ou uma fonte secundária forte e direta pode sustentar uma conclusão. Para cobertura secundária comum, o Worker busca dois domínios e trechos distintos, com alcance limitado para identificar republicações e controle editorial comum. Evidência suficiente nos dois sentidos produz classificação mista. Oposição credível sem resolução mantém a afirmação inconclusiva. Falha da Tavily retorna erro no fluxo de análise. [Testes de precisão factual](relatorios_testes/analise/precisao_factual.md)
 
-Leve usa `openai/gpt-oss-120b` em sequência e Médio usa `gemini-3.8-flash`, com os indícios em paralelo. A seleção usa esforço `low` e até 2.048 tokens de saída. No Leve, os indícios usam `low` e a checagem factual usa `medium`. No Médio, ambas as etapas usam `high`. O teto por etapa é de 6.144 tokens na Groq e 8.192 no Gemini. Na Groq, os prazos são de 25 segundos para seleção, 45 para verificação factual e 40 para indícios. Cada etapa do Gemini tem até 105 segundos. A transcrição tem até 35 segundos, e até duas buscas distintas rodam em paralelo com prazo de 20 segundos cada. Os clientes aguardam até 310 segundos no envio, incluindo reserva, salvamento ou estorno. Consultar e excluir histórico têm prazo de 25 segundos.
+### Esforço e limites por etapa
+
+No **Leve**, a Groq verifica os fatos antes de avaliar os indícios de IA. No **Médio**, o Gemini avalia os indícios em paralelo com a verificação factual.
+
+O esforço indica quanto raciocínio o modelo usa em cada etapa. `low` significa baixo e `medium` significa médio. Os valores abaixo são limites de geração e tempo por chamada.
+
+| Etapa | Leve · Groq | Médio · Gemini |
+| --- | --- | --- |
+| Seleção de afirmações | `low` · 2.048 tokens · 25 s | `low` · 2.048 tokens · 75 s |
+| Verificação factual | `medium` · 3.072 tokens para 1 ou 2 afirmações, 4.608 para 3 a 5 · 45 s | `low` · 8.192 tokens · 130 s |
+| Indícios de IA | `low` · 2.048 tokens · 40 s | `low` · 4.096 tokens · 75 s |
+
+**A Groq tem um limite de 8.000 tokens por minuto para o modelo de texto.** Cada instância do Worker estima o tamanho da entrada, reserva espaço para a resposta e confere o saldo informado pela Groq. Pode reduzir o limite de saída ou aguardar até 120 segundos no total por análise. Textos longos podem demorar mais.
+
+Nos dois níveis, a Groq transcreve prints em até 35 segundos, com limite de 1.400 tokens. A Tavily faz até duas buscas em paralelo, com até 20 segundos por busca. O prazo do cliente é de 310 segundos para análise e 25 segundos para consultar ou excluir o histórico.
 
 Os modelos do histórico, dos planos e do consumo estão no [diagrama entidade-relacionamento](DER.md).
 
