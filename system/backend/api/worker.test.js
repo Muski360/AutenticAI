@@ -290,13 +290,13 @@ test('usa Gemini só nas etapas textuais do Médio autorizado e mantém OCR e bu
       result = { afirmacoes: [{ frase: 1, texto: null, consulta: null, grupo: 1 }] };
     } else if (data.afirmacoes) {
       stages.push('fatos');
-      assert.equal(thinkingConfig.thinkingLevel, 'high');
+      assert.equal(thinkingConfig.thinkingLevel, 'low');
       assert.equal(maxOutputTokens, 8192);
       result = { afirmacoes: [assessment(claim, 'O trecho confirma a data.', [evidence(1, claim)])] };
     } else {
       stages.push('indícios');
-      assert.equal(thinkingConfig.thinkingLevel, 'high');
-      assert.equal(maxOutputTokens, 8192);
+      assert.equal(thinkingConfig.thinkingLevel, 'low');
+      assert.equal(maxOutputTokens, 4096);
       assert.equal(data.texto, sample);
       result = { pontuacao: 70, evidencias: sampleSignals };
     }
@@ -345,6 +345,44 @@ test('rejeita recusa, saída truncada e proposta de ferramenta do Gemini e estor
       '/v1beta/models/gemini-3.8-flash:generateContent', '/rest/v1/rpc/estornar_verificacao',
     ]);
   }
+});
+
+test('expiração do Gemini orienta sobre o Leve sem trocar de provedor nem repetir', async t => {
+  const mocked = t.mock.method(globalThis, 'fetch', async url => {
+    assert.equal(new URL(url).hostname, 'generativelanguage.googleapis.com');
+    throw new DOMException('tempo esgotado', 'TimeoutError');
+  });
+  await assert.rejects(analyze(env, { text: 'Uma afirmação.' }, 'medio'), { status: 504, message: /Leve/ });
+  assert.equal(mocked.mock.callCount(), 1);
+});
+
+test('respeita a janela de 8.000 tokens da Groq pelo consumo e pelo saldo do provedor', async t => {
+  let now = 0;
+  t.mock.method(Date, 'now', () => now);
+  t.mock.method(globalThis, 'setTimeout', (resolve, delay) => { now += delay; resolve(); });
+  const calls = [];
+  const claim = sample.split('\n')[0];
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (new URL(url).hostname === 'api.tavily.com') return Response.json({ results: [] });
+    const request = JSON.parse(options.body);
+    const stage = request.response_format.json_schema.name;
+    calls.push([stage, now, request.max_completion_tokens]);
+    if (stage === 'afirmacoes') {
+      return Response.json({ ...await plan(claim).json(), usage: { total_tokens: 4900 } });
+    }
+    if (stage === 'relatorio') {
+      const response = completion(JSON.stringify({ afirmacoes: [assessment(claim)] }));
+      response.headers.set('x-ratelimit-remaining-tokens', '600');
+      return response;
+    }
+    return completion(JSON.stringify({ pontuacao: 70, evidencias: sampleSignals }));
+  });
+  const report = await analyze(env, { text: sample });
+  assert.equal(report.analise_ia.status, 'avaliada');
+  assert.deepEqual(calls.slice(0, 2), [['afirmacoes', 0, 2048], ['relatorio', 60_000, 3072]]);
+  assert.equal(calls[2][0], 'analise_ia');
+  assert.ok(calls[2][1] > 60_000 && calls[2][1] < 120_000);
+  assert.equal(calls[2][2], 2048);
 });
 
 test('corrige 400 de geração ou 413 da Groq uma vez, sem mudar o esforço nem a entrada', async t => {

@@ -271,9 +271,12 @@ test('usa conhecimento consolidado sem atribuir fontes e prioriza evidência ext
   let proofs = [];
   let internal = { classificacao: 'sustentada', justificativa: 'Ottawa é a capital federal canadense.' };
   t.mock.method(globalThis, 'fetch', async (url, { body }) => {
-    if (new URL(url).hostname === 'api.tavily.com') return Response.json({ results: sources });
+    if (new URL(url).hostname === 'api.tavily.com') {
+      assert.equal(JSON.parse(body).query, 'capital do Canadá');
+      return Response.json({ results: sources });
+    }
     if (JSON.parse(body).response_format.json_schema.name === 'afirmacoes') {
-      return completion({ afirmacoes: [{ frase: 1, texto: null, grupo: 1, consulta: null }] });
+      return completion({ afirmacoes: [{ frase: 1, texto: null, grupo: 1, consulta: 'Ottawa é a capital' }] });
     }
     return completion({ afirmacoes: [assessment(ottawa, '', proofs, internal)] });
   });
@@ -288,7 +291,13 @@ test('usa conhecimento consolidado sem atribuir fontes e prioriza evidência ext
   proofs = [finding(1, irrelevant, 'secundaria_forte', 'insuficiente')];
   assert.deepEqual(await firstClaim(), assessed);
 
-  for (const text of ['“Citação inventada”.', 'Veja https://inventada.example/', env.GROQ_API_KEY]) {
+  proofs = [finding(1, external, 'primaria')];
+  assert.deepEqual(await firstClaim(), assessed);
+  proofs = [finding(1, external, 'primaria', 'contraria')];
+  assert.equal((await firstClaim()).classificacao, 'inconclusiva');
+  proofs = [];
+  for (const text of ['“Citação inventada”.', 'Veja https://inventada.example/', env.GROQ_API_KEY,
+    'Segundo o jornal, Ottawa é a capital.', 'Fonte: governo canadense.', 'Fato confirmado por fontes.']) {
     internal = { ...internal, justificativa: text };
     assert.equal((await firstClaim()).classificacao, 'inconclusiva');
   }

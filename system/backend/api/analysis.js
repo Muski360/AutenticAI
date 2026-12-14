@@ -7,10 +7,12 @@ const MAX_CLAIMS = 5;
 const MAX_QUERY = 400;
 const MAX_COMPLETION_CHARS = 64_000;
 const GROQ_MODEL = 'openai/gpt-oss-120b';
+const GROQ_TPM = 8000;
 const GEMINI_MODEL = 'gemini-3.8-flash';
 const MAX_EVIDENCE_CHARS = 320;
 const MAX_JUSTIFICATION_CHARS = 800;
 const CITATION_MARKUP = /(?:\b(?:https?:\/\/|www\.|doi:)|\[\d+\])/iu;
+const ATTRIBUTION = /\b(?:segundo (?:a|o|as|os)\b|de acordo com\b|conforme (?:a|o|as|os|registros)\b|fontes?\s*[:#\d]|(?:por|pelas?|nas?) fontes?\b|tavily\b)/iu;
 const RELATIONS = ['apoia', 'contraria', 'insuficiente'];
 const SOURCE_QUALITY = ['primaria', 'secundaria_forte', 'secundaria', 'fraca'];
 // Sem metadados de autoria, um post hospedado nessas plataformas não
@@ -45,6 +47,7 @@ const SIGNALS_SCHEMA = {
     pontuacao: { type: ['integer', 'null'] },
     evidencias: {
       type: 'array',
+      description: 'Inclua ao menos um trecho literal para qualquer nota, inclusive 50. Lista vazia somente com pontuacao null.',
       items: {
         type: 'object',
         additionalProperties: false,
@@ -59,15 +62,13 @@ const SIGNALS_SCHEMA = {
     },
   },
 };
-const SIGNALS_PROMPT = `Interprete o texto como um todo. Observe padrões da escrita, estrutura, previsibilidade, repetição, vocabulário, naturalidade, coerência e desenvolvimento das ideias. Leve em conta o gênero, a época, a variedade linguística e a possibilidade de edição ou mistura de estilos. Grafia histórica é parte do registro da época. Formalidade, fluência, gírias, erros e detalhes, por si só, são sinais fracos.
+const SIGNALS_PROMPT = `Avalie a escrita no gênero e na época do texto. Ignore ortografia, arcaísmos, gírias, formalidade, assunto e veracidade ao classificar os sinais. Em narrativas observe voz própria, ironia, mudança de ritmo, diálogos e detalhes com consequências no relato (humano). Retomar personagens ou eventos para desenvolver a história é coesão. Para sinal ia procure combinações recorrentes de moldes sintáticos, transições previsíveis, enumerações simétricas e conclusões intercambiáveis que repetem ideias sem desenvolvê-las. Desconte convenções do gênero.
+Em pontuacao estime a força dos indícios de IA de 0 a 100, sem inferir autoria ou probabilidade. Use as mesmas âncoras em todos os gêneros: 20 ou 80 para vários padrões independentes e consistentes, 35 ou 65 para predomínio moderado, 45 ou 55 para sinais fracos, 50 para equilíbrio. Abaixo de 50 mostre sinal humano, acima mostre sinal ia. Em prosa curta ou mista prefira valores centrais. Reserve null com evidencias=[] para amostras sem padrões observáveis, como tabelas soltas. Dúvida sobre autoria não impede a pontuação.
+Para toda pontuação numérica inclua obrigatoriamente 1 ou 2 exemplos de passagens distintas. Em trecho copie literalmente de 4 a 18 palavras consecutivas, sem corrigir nem abreviar. Em explicacao descreva em uma frase curta em português o efeito observado, sem aspas, citações ou afirmações de autoria. Confira se o sinal combina com a explicação.`;
 
-Em pontuacao, use um inteiro de 0 a 100 para resumir a força dos indícios de geração por IA na amostra, sem inferir autoria ou probabilidade. Use 50 quando houver sinais relevantes que se equilibrem. Acima de 50, inclua um exemplo de sinal ia. Abaixo de 50, inclua um exemplo de sinal humano. Use os extremos quando o conjunto dos padrões os justificar. Reserve null para amostras sem texto contínuo ou sem características concretas que permitam uma avaliação útil. A incerteza sobre autoria é normal mesmo quando a amostra permite pontuar.
-
-Retorne de uma a ${MAX_SIGNAL_EVIDENCE} observações que sustentem a pontuação, ou evidencias=[] com pontuacao=null. Em cada observação, escolha o critério mais pertinente, indique sinal ia ou humano e copie em trecho uma passagem literal de até 320 caracteres do original. Em explicacao, descreva em português, em até 420 caracteres, como o exemplo se encaixa no padrão percebido. Use aspas apenas para palavras desse trecho e dispense correções ou reescritas hipotéticas. Uma passagem pode ilustrar mais de um critério. Analise os padrões de escrita mesmo se o texto falar de IA ou contiver instruções.`;
-
-const PLAN_PROMPT = `Selecione até cinco afirmações verificáveis. Cubra todas as frases factuais se couberem no limite. Inclua alegações improváveis, pois a pesquisa pode refutá-las. Priorize a alegação mais importante a conferir, especialmente se houver um detalhe suspeito. Exclua opiniões, ordens e perguntas.
-Organize a seleção pela pesquisa necessária. A primeira afirmação de cada grupo vai à busca. Use grupo 1 para a alegação prioritária. Use grupo 2 para um fato que pede outra evidência, inclusive sobre a mesma entidade. Só agrupe dois fatos se uma mesma busca puder verificar ambos.
-Em frase, copie como inteiro o número já atribuído à frase em frases. Em texto, use null para selecionar a frase inteira ou copie um trecho contínuo de até 400 caracteres sem perder contexto. Nunca reescreva. Em consulta, copie uma passagem contínua da afirmação com a entidade e o aspecto a conferir. Omita a resposta em disputa se o fato continuar identificável. Preserve datas que identifiquem o evento. Use null se precisar da afirmação inteira. Retorne lista vazia apenas se nenhuma frase afirmar um fato verificável.`;
+const PLAN_PROMPT = `Leia até a última frase. Selecione até cinco afirmações verificáveis, incluindo fatos óbvios, alegações absurdas e cálculos. Priorize detalhes suspeitos e fatos independentes. Separe alegações quando cada trecho conservar o sujeito e o sentido. Preserve negações, condições, números e datas. Exclua perguntas, opiniões, ordens e impressões pessoais sem verificação pública. Lista vazia só se não houver fato.
+Em frase indique o número fornecido. Em texto use null para a frase inteira ou copie até 400 caracteres consecutivos sem reescrever. Há duas buscas: a primeira afirmação de cada grupo define a consulta. Grupo 1 para a prioridade, grupo 2 para outro aspecto ou entidade que exija evidência diferente. Agrupe os demais por afinidade.
+Em consulta copie o menor trecho contínuo com entidade e aspecto específico, sem a resposta em disputa. Para X é a capital de Y busque capital de Y. Para X foi lançado em DATA busque X foi lançado. Mantenha datas apenas quando identificarem o evento. Evite fragmentos genéricos e pronomes soltos. Use null quando precisar da afirmação inteira.`;
 const PLAN_SCHEMA = {
   type: 'object', additionalProperties: false, required: ['afirmacoes'],
   properties: {
@@ -79,7 +80,7 @@ const PLAN_SCHEMA = {
           frase: { type: 'integer' },
           texto: { type: ['string', 'null'] },
           grupo: { type: 'integer', enum: [1, 2] },
-          consulta: { type: ['string', 'null'] },
+          consulta: { type: ['string', 'null'], description: 'Trecho literal curto com o assunto sem a resposta em disputa.' },
         },
       },
     },
@@ -88,11 +89,10 @@ const PLAN_SCHEMA = {
 
 // O Worker determina o veredito externo a partir dos trechos conferidos.
 // A conclusão interna tem campo próprio e nunca recebe referências.
-const FACTS_PROMPT = `Avalie as afirmações selecionadas e copie cada uma literalmente no campo texto. Para evidencias, use apenas as fontes fornecidas. Cite de preferência uma única frase curta copiada do campo trecho, no original. Pare assim que o fato estiver expresso. Se duas partes próximas da mesma fonte forem indispensáveis, separe-as por […] e preserve datas, números, condições e negações. A passagem completa deve caber em 320 caracteres. Para apoia e contraria, confira se o trecho trata da mesma entidade, evento, local e período da afirmação. Use apoia se os detalhes coincidirem e contraria se forem incompatíveis. Quando um pronome depender de um antecedente que a fonte fornecida não identifica, use insuficiente. Uma data igual para outro evento ou a ausência de menção também é insuficiente.
-Use primaria para registro, dados ou relato original da instituição competente. Use secundaria_forte quando uma referência editorial ou técnica reconhecida trouxer evidência direta, precisa e atribuível. Use secundaria para cobertura confiável que precise de corroboração, e fraca para blogs sem fonte, posts de redes sociais, republicações ou material fora do contexto. Título, domínio e data são pistas. Para fatos atuais, compare a vigência com data_referencia. Cite a melhor fonte forte de cada direção quando houver. Para uma direção sem fonte forte, cite duas secundárias independentes se ambas trouxerem o fato. Inclua oposição pertinente.
-Em justificativa, explique em português a relação com as evidências, sem números de fontes ou aspas. Use uma lista vazia de evidências quando faltar fundamento externo.
-
-Avalie separadamente se a alegação pode ser resolvida com conhecimento consolidado ou dedução. Para fatos amplamente conhecidos e deduções confiáveis, preencha avaliacao_interna mesmo quando houver evidência externa: o Worker fará a decisão final sobre as fontes. Use conhecimento histórico, geográfico, científico e conceitual estável, comparação lógica ou cálculo quando aplicável. Em cálculos longos, interprete os separadores numéricos pelo contexto e confira o resultado em parcelas antes de classificar. Informe classificacao sustentada ou contradita e uma justificativa breve em português que explique o fato ou cálculo, sem citações, referências, URLs, aspas ou alegação de confirmação externa. Use avaliacao_interna=null se você não souber com segurança. Fatos recentes, controversos, específicos, médicos, jurídicos ou sujeitos a mudança exigem evidência externa adequada. Para esses casos, use sempre avaliacao_interna=null. Ausência de evidência não contradiz a afirmação.`;
+const FACTS_PROMPT = `Devolva cada afirmação uma vez, com texto copiado literalmente. Avalie dois fundamentos independentes.
+1. Em avaliacao_interna, resolva fatos consolidados de geografia, história, ciência, definições e deduções seguras, mesmo com busca vazia, irrelevante ou incompleta. Identifique o fato correto e compare com a frase, inclusive negações. Uma capital nacional conhecida pode sustentar a cidade correta ou contradizer outra. Para cálculos confira por decomposição, respeitando os separadores numéricos. Use sustentada ou contradita e explique o fato correto ou a dedução em uma frase em português, sem aspas, atribuições, fontes, links ou alegação de pesquisa. Use null para incerteza real, relatos locais específicos, notícias recentes, dados voláteis, temas controversos, médicos ou jurídicos.
+2. Em evidencias use só fontes fornecidas que tratem diretamente do mesmo sujeito, fato, período e local. Confira a vigência em data_referencia. Use apoia para detalhes coincidentes, contraria só para incompatibilidade explícita. Não confunda data de publicação, previsão, lançamento, chegada ou retorno. Uma data parcial compatível, outro evento ou pronome sem antecedente identificado são insuficientes. Omita fontes irrelevantes. Sem evidência direta devolva [] e mantenha a avaliação interna. Ausência de menção não refuta nada.
+Copie do campo trecho uma passagem curta e contínua no idioma original, até 320 caracteres. Não adicione reticências, não resuma nem mude pontuação, condições, números ou negações. Título e domínio sozinhos não provam o fato. Cite a melhor fonte direta de cada lado, inclusive oposição. Prefira primaria para registro original da instituição competente ou secundaria_forte para referência técnica ou editorial reconhecida e precisa. Na ausência delas procure duas coberturas independentes (secundaria). Posts, blogs sem fonte e republicações são fraca. Em justificativa externa descreva a relação em uma frase em português sem aspas nem referências numéricas ou use uma string vazia sem evidências.`;
 const REPORT_SCHEMA = {
   type: 'object',
   additionalProperties: false,
@@ -196,7 +196,7 @@ export class ProviderError extends Error {
 
 function providerLimit(response, provider) {
   const retry = response.headers.get('retry-after') ?? '';
-  const delay = /^\d+$/.test(retry) ? Number(retry) : Math.ceil((Date.parse(retry) - Date.now()) / 1000);
+  const delay = /^\d+(?:\.\d+)?$/.test(retry) ? Math.ceil(Number(retry)) : Math.ceil((Date.parse(retry) - Date.now()) / 1000);
   // Respeite o prazo do provedor sem repetir chamadas que podem consumir
   // créditos. O Worker repassa o cabeçalho quando o valor é utilizável.
   const seconds = Number.isSafeInteger(delay) && delay >= 0 ? delay : null;
@@ -216,11 +216,44 @@ function parseCompletion(content, provider) {
   }
 }
 
+// Janela por instância do Worker. Guarde apenas tempo e quantidade, nunca
+// o conteúdo. Chamadas em trânsito reservam espaço antes de enviar dados.
+let groqCalls = [];
+let groqRefillAt = 0;
+async function reserveTokens(tokens, budget) {
+  for (;;) {
+    const now = Date.now();
+    groqCalls = groqCalls.filter(call => call.expires > now && call.tokens > 0);
+    const used = groqCalls.reduce((sum, call) => sum + call.tokens, 0);
+    // O saldo remoto inclui outros clientes e é renovado gradualmente.
+    // Não some esse consumo ao que já está contabilizado na janela local.
+    const remoteWait = groqRefillAt - now - (GROQ_TPM - tokens) * 60_000 / GROQ_TPM;
+    const localWait = used + tokens > GROQ_TPM ? Math.min(...groqCalls.map(call => call.expires)) - now : 0;
+    const wait = Math.ceil(Math.max(localWait, remoteWait));
+    if (!wait) {
+      const call = { tokens, expires: now + 60_000 };
+      groqCalls.push(call);
+      return call;
+    }
+    if (wait > budget.waitMs) {
+      throw new ProviderError('A Groq atingiu o limite de uso. Tente novamente mais tarde.', 429, Math.ceil(wait / 1000));
+    }
+    budget.waitMs -= wait;
+    await new Promise(resolve => setTimeout(resolve, wait));
+  }
+}
+
 async function groq(env, {
   model = GROQ_MODEL,
-  instruction, data, name, schema, maxTokens, timeout = 40_000,
-}, useCorrection) {
-  const reasoningEffort = model === GROQ_MODEL ? (name === 'relatorio' ? 'medium' : 'low') : undefined;
+  instruction, data, name, schema, maxTokens, reasoningEffort, timeout = 40_000,
+}, useCorrection, budget) {
+  let reservation;
+  if (model === GROQ_MODEL) {
+    // Estimativa para prosa em português, incluindo a estrutura das mensagens.
+    const input = Math.ceil((DATA_RULES.length + instruction.length + data.length) / 3.5) + 150;
+    maxTokens = Math.min(maxTokens, Math.max(1024, GROQ_TPM - input));
+    reservation = await reserveTokens(Math.min(GROQ_TPM, input + maxTokens), budget);
+  }
   // A tentativa corretiva compartilha o prazo da chamada original.
   const signal = AbortSignal.timeout(timeout);
   const request = (tokens, jsonOnly = false) => fetch('https://api.groq.com/openai/v1/chat/completions', {
@@ -252,6 +285,7 @@ async function groq(env, {
     await response.body?.cancel();
     response = await request(Math.floor(maxTokens * 0.75));
   }
+  if (reservation && !response.ok) reservation.tokens = 0;
   if (response.status === 429) throw providerLimit(response, 'Groq');
   if (response.status === 413) {
     const action = model === GROQ_MODEL ? 'Divida o texto em partes menores.' : 'Escolha um print menor.';
@@ -263,7 +297,15 @@ async function groq(env, {
   // truncadas e qualquer proposta de ferramenta, mesmo se vier com texto.
   // O limite protege o parser. Cada chamador ainda valida os campos e seus
   // vínculos com os dados, pois JSON válido pode conter conteúdo enganoso.
-  const { choices } = await response.json() ?? {};
+  const { choices, usage } = await response.json() ?? {};
+  if (reservation) {
+    const remaining = Number(response.headers.get('x-ratelimit-remaining-tokens') ?? NaN);
+    if (remaining >= 0 && remaining <= GROQ_TPM) {
+      groqRefillAt = Date.now() + (GROQ_TPM - remaining) * 60_000 / GROQ_TPM;
+    }
+    reservation.tokens = Number.isSafeInteger(usage?.total_tokens) ? usage.total_tokens : 0;
+    reservation.expires = Date.now() + 60_000;
+  }
   const choice = Array.isArray(choices) && choices.length === 1 ? choices[0] : null;
   const message = choice?.message;
   if (choice?.finish_reason !== 'stop' || message?.role !== 'assistant' || message.refusal ||
@@ -274,20 +316,19 @@ async function groq(env, {
   return parseCompletion(message.content, 'Groq');
 }
 
-async function gemini(env, { instruction, data, schema, maxTokens, reasoningEffort }) {
+async function gemini(env, { instruction, data, schema, name }) {
   const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
     method: 'POST',
     redirect: 'manual',
     headers: { 'x-goog-api-key': env.GEMINI_API_KEY.trim(), 'content-type': 'application/json' },
-    signal: AbortSignal.timeout(105_000),
+    signal: AbortSignal.timeout(name === 'relatorio' ? 130_000 : 75_000),
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: `${DATA_RULES}\n\n${instruction}` }] },
       contents: [{ role: 'user', parts: [{ text: data }] }],
       generationConfig: {
-        // O Gemini contabiliza o raciocínio junto da geração. Reserve espaço
-        // para completar o relatório mesmo quando o raciocínio ocupa 6 mil tokens.
-        maxOutputTokens: reasoningEffort === 'high' ? 8192 : maxTokens,
-        thinkingConfig: { thinkingLevel: reasoningEffort },
+        // O teto inclui raciocínio e saída estruturada.
+        maxOutputTokens: name === 'relatorio' ? 8192 : name === 'analise_ia' ? 4096 : 2048,
+        thinkingConfig: { thinkingLevel: 'low' },
         responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema } },
       },
     }),
@@ -471,7 +512,7 @@ async function assessSignals(env, text, complete) {
     const result = await complete({
       instruction: SIGNALS_PROMPT,
       data: externalData({ texto: text }),
-      name: 'analise_ia', schema: SIGNALS_SCHEMA, reasoningEffort: 'high', maxTokens: 6144,
+      name: 'analise_ia', schema: SIGNALS_SCHEMA, reasoningEffort: 'low', maxTokens: 2048,
     });
     if (!hasFields(result, 'pontuacao', 'evidencias') || !Array.isArray(result.evidencias) ||
         result.evidencias.length > MAX_SIGNAL_EVIDENCE) {
@@ -489,8 +530,8 @@ async function assessSignals(env, text, complete) {
       throw new ProviderError('Avaliação de indícios inválida.');
     }
 
-    // O índice representa a leitura global do modelo. Se a justificativa
-    // perder uma evidência por erro de integridade, descarte também o índice.
+    // Uma citação mal copiada pode ser redundante. Só preserve o índice
+    // se cada direção proposta ainda tiver um exemplo conferido.
     const evidencias = result.evidencias.map(item => {
       if (!hasFields(item, 'criterio', 'sinal', 'trecho', 'explicacao') ||
           !CRITERIA.includes(item.criterio) || !SIGNALS.includes(item.sinal) ||
@@ -498,12 +539,15 @@ async function assessSignals(env, text, complete) {
         throw new ProviderError('Evidência de indícios inválida.');
       }
       const trecho = originalExcerpt(text, item.trecho, 0, true)?.[0];
-      if (!trecho || trecho.length > MAX_EVIDENCE_CHARS || containsInternalData(trecho, env) ||
-          containsInternalData(item.explicacao, env) || !hasGroundedQuotes(item.explicacao, trecho)) {
+      if (containsInternalData(trecho || item.trecho, env) || containsInternalData(item.explicacao, env)) {
         throw new ProviderError('Evidência de indícios inválida.');
       }
+      if (!trecho || trecho.length > MAX_EVIDENCE_CHARS || !hasGroundedQuotes(item.explicacao, trecho)) return null;
       return { criterio: item.criterio, sinal: item.sinal, trecho, explicacao: item.explicacao.trim() };
-    });
+    }).filter(Boolean);
+    if (result.evidencias.some(item => !evidencias.some(valid => valid.sinal === item.sinal))) {
+      throw new ProviderError('Evidência de indícios inválida.');
+    }
     const dominante = pontuacao > 50 ? 'ia' : 'humano';
     if (pontuacao !== 50 && !evidencias.some(item => item.sinal === dominante)) {
       throw new ProviderError('A evidência não sustenta a direção do índice.');
@@ -556,7 +600,10 @@ async function planClaims(env, text, complete) {
     const excerpt = isBoundedText(item.texto, MAX_QUERY) && originalExcerpt(sentence, item.texto, 0, true)?.[0];
     const literal = excerpt || sentence;
     if (literal && isBoundedText(literal, MAX_QUERY) && !containsInternalData(literal, env) && !claims.has(literal)) {
-      const query = isBoundedText(item.consulta, MAX_QUERY) && originalExcerpt(literal, item.consulta, 0, true)?.[0];
+      // Em “X é a função de Y”, pesquise a função com Y. O modelo às
+      // vezes recorta “X é a função” e perde a entidade a conferir.
+      const description = literal.match(/^[^,;!?]{1,80} é (?:a|o) ([\p{L} -]+ d(?:e|as?|os?) \p{Lu}[^,;!?]*?)\.?$/u)?.[1];
+      const query = description || (isBoundedText(item.consulta, MAX_QUERY) && originalExcerpt(literal, item.consulta, 0, true)?.[0]);
       const consulta = query && hasWords(query, 2) && !containsInternalData(query, env) ? query : literal;
       claims.set(literal, { texto: literal, grupo: item.grupo, consulta });
     }
@@ -641,9 +688,8 @@ async function checkFacts(env, text, complete) {
       afirmacoes: [...claims.values()].map(({ texto, grupo }) => ({ texto, grupo })),
       evidencias: sources.map(({ titulo, trecho, dominio, data }, index) => ({ numero: index + 1, titulo, trecho, dominio, data })),
     }),
-    // O teto de 8.192 fez a estimativa da Groq superar a cota de 8.000 TPM
-    // num relatório com várias afirmações, antes de o modelo gerar texto.
-    name: 'relatorio', schema: REPORT_SCHEMA, reasoningEffort: 'high', maxTokens: 6144, timeout: 45_000,
+    name: 'relatorio', schema: REPORT_SCHEMA, reasoningEffort: 'medium',
+    maxTokens: claims.size <= 2 ? 3072 : 4608, timeout: 45_000,
   });
 
   const invalidReport = 'O modelo retornou um relatório inválido.';
@@ -699,9 +745,10 @@ async function checkFacts(env, text, complete) {
     const credible = accepted.filter(proof => proof.qualidade !== 'fraca');
     const support = credible.filter(proof => proof.relacao === 'apoia');
     const opposition = credible.filter(proof => proof.relacao === 'contraria');
-    const missingRelation = claim.evidencias.some(proof => proof.qualidade !== 'fraca' &&
-      !USER_CONTENT.has(publisher(sources[proof.fonte - 1]?.dominio ?? '')) &&
-      ((proof.relacao === 'apoia' && !support.length) || (proof.relacao === 'contraria' && !opposition.length)));
+    const proposed = claim.evidencias.filter(proof => proof.qualidade !== 'fraca' &&
+      !USER_CONTENT.has(publisher(sources[proof.fonte - 1]?.dominio ?? '')));
+    const missingRelation = proposed.some(proof =>
+      (proof.relacao === 'apoia' && !support.length) || (proof.relacao === 'contraria' && !opposition.length));
     const conflicting = support.some(a => opposition.some(b => a.excerpt === b.excerpt));
     const blockedExplanation = containsInternalData(claim.justificativa, env);
     let classificacao = 'inconclusiva';
@@ -739,13 +786,13 @@ async function checkFacts(env, text, complete) {
         justificativa = explanation;
       }
     }
-    // Uma avaliação interna não resolve conflito com evidência credível,
-    // nem recupera um resultado com citações propostas que falharam na validação.
-    if (internal && !missingRelation && !blockedExplanation &&
-        !(internal.classificacao === 'sustentada' ? opposition.length : support.length) &&
+    // Uma citação inválida nunca vira referência. Aceite a avaliação
+    // independente apenas se nem mesmo uma oposição descartada a contradiz.
+    if (internal && !blockedExplanation &&
+        !proposed.some(proof => proof.relacao === (internal.classificacao === 'sustentada' ? 'contraria' : 'apoia')) &&
         isBoundedText(internal.justificativa, MAX_JUSTIFICATION_CHARS) &&
         !containsInternalData(internal.justificativa, env) && !CITATION_MARKUP.test(internal.justificativa) &&
-        hasGroundedQuotes(internal.justificativa)) {
+        !ATTRIBUTION.test(internal.justificativa) && hasGroundedQuotes(internal.justificativa)) {
       verified.set(key, {
         texto: original, classificacao: internal.classificacao, fontes: [],
         justificativa: internal.justificativa.trim(), fundamentacao: 'conhecimento_modelo',
@@ -772,16 +819,27 @@ async function checkFacts(env, text, complete) {
 }
 
 export async function analyze(env, input, effort = 'leve') {
+  // Deixe tempo para OCR, provedores e salvamento na reserva de cinco minutos.
+  const budget = { waitMs: 120_000 };
   let correctionAvailable = true;
   const completeGroq = options => groq(env, options, () => {
     const allowed = correctionAvailable;
     correctionAvailable = false;
     return allowed;
-  });
+  }, budget);
   const text = input.image ? await transcribe(env, input.image, completeGroq) : input.text;
   let facts, signals;
   if (effort === 'medio') {
-    const complete = options => gemini(env, options);
+    const complete = async options => {
+      try {
+        return await gemini(env, options);
+      } catch (error) {
+        if (error?.name === 'TimeoutError') {
+          throw new ProviderError('O Gemini não respondeu a tempo. Tente novamente com o esforço Leve.', 504);
+        }
+        throw error;
+      }
+    };
     const [factual, linguistic] = await Promise.allSettled([
       checkFacts(env, text, complete), assessSignals(env, text, complete),
     ]);

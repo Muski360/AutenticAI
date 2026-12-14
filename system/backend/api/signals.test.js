@@ -51,6 +51,16 @@ test('permite que o mesmo trecho exemplifique critérios diferentes', async t =>
   assert.equal(analise_ia.pontuacao, 20);
 });
 
+test('descarta exemplo redundante inválido sem ocultar a perda de um contraponto', async t => {
+  const invalid = { ...evidence, explicacao: 'A expressão “citação ausente” ilustra o recurso.' };
+  mockSignals(t, () => ({ pontuacao: 35, evidencias: [evidence, invalid] }));
+  const { analise_ia } = await analyze(env, { text: sample });
+  assert.equal(analise_ia.pontuacao, 35);
+  assert.deepEqual(analise_ia.evidencias, [evidence]);
+  invalid.sinal = 'ia';
+  assert.equal((await analyze(env, { text: sample })).analise_ia.status, 'indisponivel');
+});
+
 test('distingue amostra curta ou inconclusiva de índice sem evidência validável', async t => {
   let output = { pontuacao: null, evidencias: [] };
   const fetch = mockSignals(t, () => output);
